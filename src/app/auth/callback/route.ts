@@ -8,10 +8,10 @@ import { createServerSupabase } from "@/lib/supabase/server";
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const next = url.searchParams.get("next") ?? "/simulador";
-  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/simulador";
+  const next = url.searchParams.get("next") ?? "/llamadas";
+  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/llamadas";
   const supabase = await createServerSupabase();
-  if (!supabase) return NextResponse.redirect(new URL("/simulador", url.origin));
+  if (!supabase) return NextResponse.redirect(new URL("/llamadas", url.origin));
 
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");

@@ -11,5 +11,5 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     if (typeof params.error_description === "string") q.set("error_description", params.error_description);
     redirect(`/login?${q.toString()}`);
   }
-  redirect("/simulador");
+  redirect("/llamadas");
 }

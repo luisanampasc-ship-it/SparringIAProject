@@ -74,7 +74,7 @@ function LoginInner() {
       if (mode === "entrar") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        window.location.href = "/simulador";
+        window.location.href = "/llamadas";
         return;
       }
       if (mode === "registro") {
@@ -85,7 +85,7 @@ function LoginInner() {
         });
         if (error) throw error;
         if (data.session) {
-          window.location.href = "/simulador";
+          window.location.href = "/llamadas";
           return;
         }
         setInfo("Te enviamos un correo para confirmar tu cuenta. Ábrelo y pulsa el enlace para entrar.");
