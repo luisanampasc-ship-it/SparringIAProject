@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-08c",
+    date: "2026-12-08",
+    title: "Empieza a practicar más rápido",
+    items: [
+      { title: "«Iniciar simulación» crea tu prospecto", text: "Al pulsar «Iniciar simulación» se abre directamente «Crear prospecto con IA»: describe a tu cliente y empieza a practicar. Si prefieres uno de tus prospectos guardados, cierra la ventana y elígelo de la lista." },
+    ],
+  },
+  {
     id: "2026-12-08b",
     date: "2026-12-08",
     title: "Tu tono de voz también cuenta",

@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, MoreVertical, Pencil, Play, Search, Trash2 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { useApp } from "@/components/app-state";
 import { CreateProspectMenu } from "@/components/simulator/create-prospect";
@@ -25,6 +25,9 @@ function SimuladorInner() {
   const [call, setCall] = useState<{ persona: Persona; config: TrainingConfig } | null>(null);
   const [guide, setGuide] = useState(false);
   const focus = params.get("focus");
+  const router = useRouter();
+  // «Iniciar simulación» (barra lateral) llega con ?crear=ia y abre «Crear prospecto con IA».
+  const createAi = params.get("crear") === "ia";
 
   const sectors = useMemo(() => [...new Set(personas.map((p) => p.sector))], [personas]);
   const list = personas.filter(
@@ -47,7 +50,7 @@ function SimuladorInner() {
             </button>
           </>
         }
-        right={<CreateProspectMenu />}
+        right={<CreateProspectMenu openAi={createAi} onAiClosed={() => createAi && router.replace("/simulador", { scroll: false })} />}
       />
 
       <Card className="mb-4 flex flex-wrap items-center gap-3 px-4 py-3">

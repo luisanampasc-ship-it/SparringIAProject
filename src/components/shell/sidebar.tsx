@@ -66,7 +66,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
 
         <div className="px-3">
           <Link
-            href="/simulador"
+            href="/simulador?crear=ia"
             onClick={onClose}
             className="flex h-9 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-medium text-on-primary shadow-lg shadow-primary/30 hover:brightness-110"
           >

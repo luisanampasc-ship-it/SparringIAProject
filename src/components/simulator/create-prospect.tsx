@@ -1,7 +1,7 @@
 "use client";
 
 import { Globe, Loader2, Mic, PencilLine, Shuffle, Sparkles, Star, Store, UploadCloud } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-state";
 import { PersonaAvatar } from "@/components/persona-face";
 import { Button, Modal, Popover, Segmented, Select } from "@/components/ui";
@@ -44,9 +44,16 @@ const MENU: { group: string; items: { id: Exclude<Mode, null>; icon: React.Eleme
   },
 ];
 
-export function CreateProspectMenu() {
+/** `openAi`: abre directamente «Crear prospecto con IA» (botón «Iniciar simulación» de la barra lateral). */
+export function CreateProspectMenu({ openAi = false, onAiClosed }: { openAi?: boolean; onAiClosed?: () => void } = {}) {
   const [mode, setMode] = useState<Mode>(null);
-  const close = () => setMode(null);
+  useEffect(() => {
+    if (openAi) setMode("ai");
+  }, [openAi]);
+  const close = () => {
+    setMode(null);
+    onAiClosed?.();
+  };
   return (
     <>
       <Popover
