@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  AlertCircle, ArrowLeft, Check, Clock, Copy, FileDown, History, Link2, Loader2, Pencil, RotateCw, Search, Sparkles, Star, Target, Thermometer, User, XCircle,
+  AlertCircle, ArrowLeft, Check, Clock, Copy, FileDown, History, Info, Link2, Loader2, Pencil, RotateCw, Search, Sparkles, Star, Target, Thermometer, User, XCircle,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/app-state";
@@ -11,13 +11,15 @@ import { CALL_TYPES, callTypeLabel, OUTCOMES, REPS, skillDescription } from "@/l
 import type { CallType, Outcome, Session } from "@/lib/types";
 import { cn, formatLongDate, formatTime, scoreTone, toneSoft, toneText } from "@/lib/utils";
 import { toneKind } from "@/lib/voice-tone";
+import { AnalyzeError, analyzeCall, downloadRecording, measureVoiceSafe, transcribeRecording } from "@/lib/analyze-client";
+import { tagTranscriptTones, withVoice } from "@/lib/call-analysis";
 import { downloadSessionPdf, type PdfKind } from "./pdf-report";
 import { WaveformPlayer, type PlayerHandle } from "./player";
 
 export type Tab = "resumen" | "feedback" | "transcripcion";
 
 export function CallDetail({ session, onBack, initialTab = "resumen" }: { session: Session; onBack: () => void; initialTab?: Tab }) {
-  const { rubrics, setOutcome, updateSession, toast, notes, setNote, account } = useApp();
+  const { rubrics, setOutcome, updateSession, toast, notes, setNote, account, myOffer } = useApp();
   const [tab, setTab] = useState<Tab>(initialTab);
   const [outcomeOpen, setOutcomeOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -52,14 +54,36 @@ export function CallDetail({ session, onBack, initialTab = "resumen" }: { sessio
     navigator.clipboard?.writeText(text).then(() => toast(msg), () => toast("No se pudo copiar"));
   };
 
-  const reanalyze = () => {
+  /** Vuelve a evaluar la llamada con los criterios actuales (y la transcribe si aún no tiene transcripción). */
+  const reanalyze = async () => {
+    const before = session.status;
     updateSession(session.id, { status: "procesando" });
     toast("Reanalizando con los criterios actuales…");
-    setTimeout(() => {
-      const jitter = Math.round((Math.random() - 0.5) * 6);
-      updateSession(session.id, { status: "analizada", versions: session.versions + 1, score: Math.max(0, Math.min(100, session.score + jitter)) });
+    try {
+      let transcript = session.transcript;
+      let durationSec = session.durationSec;
+      // Llamadas subidas antes del análisis real: su transcripción era de ejemplo, así que se transcribe de nuevo el audio.
+      const legacyUpload = session.type === "real" && !session.analysisSource && Boolean(session.audioPath);
+      if (transcript.length < 2 || legacyUpload) {
+        if (!session.audioPath) throw new AnalyzeError("Esta llamada no tiene transcripción ni grabación guardada para transcribir.");
+        const res = await transcribeRecording({ audioPath: session.audioPath });
+        transcript = tagTranscriptTones(res.transcript);
+        durationSec = res.durationSec;
+      }
+      // Llamadas reales con grabación: se mide el tono de voz en el audio (el simulador ya lo midió en directo).
+      const voice = session.type === "real" && session.audioPath ? await measureVoiceSafe(await downloadRecording(session.audioPath).catch(() => null), transcript) : null;
+      if (voice) transcript = voice.transcript;
+      const repName = REPS.find((r) => r.id === session.repId)?.name ?? "El comercial";
+      const r = await analyzeCall({ transcript, callType: session.callType, rubrics, repName, prospectName: session.prospectName, durationSec, offer: myOffer, voiceSummary: voice?.summary });
+      // Sin audio que medir, se conserva el tono ya medido (p. ej. en directo en el simulador).
+      const measuredAngry = transcript.filter((l) => l.speaker === "rep" && l.tone && toneKind(l.tone) === "bad").map((l) => ({ text: l.text, tone: l.tone! }));
+      const { analysis } = voice ? withVoice(r, voice.tone, voice.angry) : withVoice(r, session.analysis?.tone, measuredAngry);
+      updateSession(session.id, { ...r, analysis, transcript, durationSec, status: "analizada", versions: session.versions + 1 });
       toast("Nueva versión del análisis lista");
-    }, 2500);
+    } catch (e) {
+      updateSession(session.id, { status: before === "procesando" ? "sin_analisis" : before });
+      toast(e instanceof AnalyzeError ? e.message : "No se pudo reanalizar la llamada.");
+    }
   };
 
   if (session.status === "procesando") {
@@ -157,6 +181,12 @@ export function CallDetail({ session, onBack, initialTab = "resumen" }: { sessio
         </Card>
       ) : (
         <>
+          {session.analysisSource === "reglas" && (
+            <p className="mt-4 flex items-start gap-2 rounded-lg bg-surface-2 p-3 text-xs text-muted">
+              <Info className="mt-0.5 size-3.5 shrink-0" />
+              Análisis básico: se calcula con lo que se dijo en la transcripción (preguntas, objeciones, cierre). Para un análisis completo con IA, configura la clave de Claude (ANTHROPIC_API_KEY) y pulsa «Reanalizar».
+            </p>
+          )}
           <Tabs
             className="mt-6"
             value={tab}

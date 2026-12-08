@@ -1,0 +1,60 @@
+/*
+ * Novedades de Sparring IA. La entrada más reciente va PRIMERO.
+ * Cada vez que se publica un cambio de funciones, se añade aquí una entrada con un `id` nuevo:
+ * al entrar, cada usuario ve la ventana de novedades una vez (y puede reabrirla desde la barra superior).
+ * Escribe para el comercial, no para el programador: qué puede hacer ahora y dónde.
+ */
+
+export interface ChangelogEntry {
+  /** Identificador único y creciente (fecha + sufijo), p. ej. "2026-11-28b". */
+  id: string;
+  date: string;
+  title: string;
+  items: { title: string; text: string }[];
+}
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    id: "2026-12-08b",
+    date: "2026-12-08",
+    title: "Tu tono de voz también cuenta",
+    items: [
+      { title: "Tono de voz en llamadas subidas", text: "Al subir una grabación se analiza tu voz (seguridad, nervios, energía, pausas y enojo) en cada intervención, no solo las palabras. Lo verás en la transcripción y en los indicadores de tono." },
+      { title: "Evaluación con tu voz", text: "La puntuación de seguridad, cercanía y control emocional tiene en cuenta cómo sonaste. Si tu voz sonó enojada o tensa, aparece «Control emocional» como área de mejora." },
+      { title: "Montos en soles", text: "Los ejemplos y sugerencias con dinero se muestran en soles (S/)." },
+      { title: "Reanalizar mide la voz", text: "En llamadas subidas antes, pulsa «Reanalizar» para añadir el análisis de tu tono de voz." },
+    ],
+  },
+  {
+    id: "2026-12-08a",
+    date: "2026-12-08",
+    title: "Análisis real de tus llamadas",
+    items: [
+      { title: "Llamadas subidas: transcripción real", text: "Al subir un audio, se transcribe de verdad separando lo que dices tú y lo que dice el cliente. Ya no aparecen conversaciones de ejemplo." },
+      { title: "Evaluación basada en lo que se dijo", text: "La puntuación, las objeciones, los momentos clave y el feedback salen de frases reales de tu llamada, también en el simulador." },
+      { title: "Transcripciones pegadas", text: "Pega la conversación con el formato «Nombre: texto» en cada línea y se analiza tal cual." },
+      { title: "Reanalizar", text: "El botón «Reanalizar» vuelve a evaluar la llamada con tus criterios actuales." },
+    ],
+  },
+  {
+    id: "2026-11-28b",
+    date: "2026-11-28",
+    title: "Análisis de tu voz y detección de enojo",
+    items: [
+      { title: "Tu voz, analizada en vivo", text: "El simulador mide cómo suena tu voz (no solo lo que dices): voz temblorosa, frases que terminan como pregunta, tono monótono o expresivo. Las etiquetas salen en verde, ámbar o rojo." },
+      { title: "Detección de enojo", text: "Si subes el tono, reprochas o te impacientas, verás un aviso durante la llamada y el análisis incluirá el área «Control emocional»." },
+      { title: "Cliente B2C desde tu web", text: "Al importar un cliente B2C con la web de tu negocio, el cliente se interesa por uno de tus productos o servicios concretos." },
+    ],
+  },
+  {
+    id: "2026-11-28a",
+    date: "2026-11-28",
+    title: "Prospectos más realistas",
+    items: [
+      { title: "Lo que vende de verdad", text: "Al crear un prospecto desde una web se leen sus productos y servicios reales (con precio si lo publica), sin botones ni redes sociales." },
+      { title: "Tono más preciso", text: "El tono de cada intervención tiene en cuenta muletillas, tartamudeos, ritmo y pausas." },
+    ],
+  },
+];
+
+export const LATEST_CHANGELOG_ID = CHANGELOG[0]?.id ?? "";

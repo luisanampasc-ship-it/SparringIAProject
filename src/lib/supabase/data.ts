@@ -165,7 +165,8 @@ async function attachRecordingUrls(sb: SupabaseClient, sessions: Session[]) {
 
 /** Sube la grabación del micrófono a Storage y devuelve su ruta (organización/sesión). */
 export async function uploadRecording(sb: SupabaseClient, orgId: string, sessionId: string, blob: Blob) {
-  const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
+  const fromName = blob instanceof File ? blob.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") : "";
+  const ext = fromName || (blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : blob.type.includes("mpeg") ? "mp3" : "webm");
   const path = `${orgId}/${sessionId}.${ext}`;
   const { error } = await sb.storage.from("recordings").upload(path, blob, { contentType: blob.type || "audio/webm", upsert: true });
   if (error) throw error;

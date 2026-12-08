@@ -93,6 +93,8 @@ export interface CatalogItem {
 
 export interface TranscriptLine {
   t: number; // segundos
+  /** Fin de la intervención en segundos (llamadas transcritas desde audio). */
+  end?: number;
   speaker: "rep" | "prospect";
   text: string;
   /** Tono detectado en la intervención (solo en llamadas grabadas en el simulador). */
@@ -176,6 +178,8 @@ export interface Session {
   skills: SkillResult[];
   moments: KeyMoment[];
   analysis: Analysis | null;
+  /** De dónde sale la evaluación: "ia" (Claude) o "reglas" (análisis básico sobre la transcripción real). */
+  analysisSource?: "ia" | "reglas";
   transcript: TranscriptLine[];
   versions: number;
   hasAudio: boolean;

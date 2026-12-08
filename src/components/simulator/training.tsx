@@ -10,7 +10,8 @@ import { PersonaAvatar } from "@/components/persona-face";
 import { Badge, Button, Modal, Select } from "@/components/ui";
 import { CURRENT_USER } from "@/lib/catalog";
 import { minutesUsedThisMonth } from "@/lib/insights";
-import { simulateAnalyzedSession } from "@/lib/demo-data";
+import { analyzeCall, pendingSession } from "@/lib/analyze-client";
+import { analyzeTranscriptRules, withVoice, type CallResult } from "@/lib/call-analysis";
 import type { CallType, Persona, TranscriptLine } from "@/lib/types";
 import type { SessionConfig, VoiceConversation } from "@elevenlabs/client";
 
@@ -693,32 +694,35 @@ export function CallScreen({ persona, config, onExit }: { persona: Persona; conf
     setTimeout(() => {
       // Si algo falla al preparar la sesión, se avisa y se cierra la pantalla (nunca queda bloqueada).
       try {
-      const base = simulateAnalyzedSession({ id, type: "roleplay", callType: config.callType, prospectName: persona.name, repId: CURRENT_USER.id, hasAudio: true, durationMin: minutes, personaId: persona.id, rubrics });
-      // Lo medido en la llamada sustituye a los valores simulados.
-      const tone = base.analysis?.tone && tot.levelFrames
+      const repName = CURRENT_USER.name;
+      const ctx = { callType: config.callType, rubrics, repName, prospectName: persona.name, durationSec: callSec };
+      // Tono medido con el micrófono durante la llamada.
+      const angry = angryLines.current;
+      const talkRatio = Math.min(100, Math.round((tot.voiceMs / 1000 / callSec) * 100));
+      const tone = tot.levelFrames
         ? {
-            ...base.analysis.tone,
-            talkRatio: Math.min(100, Math.round((tot.voiceMs / 1000 / callSec) * 100)),
+            talkRatio,
             pauses: tot.longPauses,
             energy: Math.min(100, Math.round((tot.levelSum / tot.levelFrames) * 180)),
+            warmth: Math.max(0, 70 - 15 * angry.length),
+            control: Math.max(0, Math.min(100, 85 - Math.abs(talkRatio - 45) - 10 * angry.length)),
           }
-        : base.analysis?.tone;
-      // Enojo o tensión detectados en la voz: área de desarrollo y menos cercanía/control.
-      const angry = angryLines.current;
-      const emotional = angry.length
-        ? {
-            skill: "Control emocional",
-            quote: angry[0].text.slice(0, 200),
-            impact: `Tu voz sonó ${angry.some((a) => /enojad/i.test(a.tone)) ? "enojada" : "tensa"} en ${angry.length} intervención${angry.length > 1 ? "es" : ""}. Con un cliente, subir el tono o mostrar impaciencia rompe la confianza: baja el ritmo, respira y responde con una pregunta.`,
-          }
-        : null;
-      const toneFinal = tone && angry.length ? { ...tone, warmth: Math.max(0, tone.warmth - 15 * angry.length), control: Math.max(0, tone.control - 10 * angry.length) } : tone;
+        : undefined;
+      /** Añade a la evaluación lo medido en directo (tono y control emocional). */
+      const withMeasured = (r: CallResult): CallResult => withVoice(r, tone, angry);
+      // Evaluación inmediata sobre la transcripción real; si Claude está configurado, se sustituye en segundos.
+      const quick = withMeasured(analyzeTranscriptRules(transcript, ctx));
+      const base = {
+        ...pendingSession({ id, type: "roleplay", callType: config.callType, prospectName: persona.name, repId: CURRENT_USER.id, hasAudio: true, durationMin: minutes }),
+        ...quick,
+        personaId: persona.id,
+        status: "analizada" as const,
+      };
       const s = {
         ...base,
         durationSec: callSec,
         // Siempre la transcripción real de la llamada, aunque sea corta: nunca texto de ejemplo.
         transcript,
-        analysis: base.analysis ? { ...base.analysis, tone: toneFinal, developmentAreas: emotional ? [emotional, ...base.analysis.developmentAreas] : base.analysis.developmentAreas } : null,
         capture: {
           prospectVoice: engineRef.current === "eleven" ? `ElevenLabs · ${elevenVoice.current}` : voice.current.label,
           transcribed,
@@ -732,6 +736,10 @@ export function CallScreen({ persona, config, onExit }: { persona: Persona; conf
         hasAudio: Boolean(conversationId.current || recordedUrl.current),
       };
       addSession(s);
+      if (transcript.length >= 2)
+        analyzeCall({ transcript, ...ctx, offer: myOffer }).then((r) => {
+          if (r.analysisSource === "ia") updateSession(id, withMeasured(r));
+        });
       // Con Supabase, la grabación del micrófono se guarda en Storage (respaldo y modo demo).
       if (recordedBlob.current) uploadRecording(id, recordedBlob.current).then((path) => path && updateSession(id, { audioPath: path }));
       pushNotification({ title: `Análisis de ${persona.name} listo`, body: `Puntuación: ${s.score}/100. Pulsa para ver la transcripción y el análisis.`, sessionId: id });
