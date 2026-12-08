@@ -15,7 +15,7 @@ import type { CallType, RubricCategory, Rubrics, Session } from "@/lib/types";
  */
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const Line = z.object({ t: z.number().min(0).max(36000), end: z.number().min(0).max(36000).optional(), speaker: z.enum(["rep", "prospect"]), text: z.string().max(4000), tone: z.string().max(60).optional() });
 const Rubric = z.object({ key: z.enum(["apertura", "diagnostico", "objeciones", "cierre"]), name: z.string().max(80), description: z.string().max(400), weight: z.number() });
@@ -85,7 +85,7 @@ const Result = z.object({
 });
 
 async function analyzeWithClaude(body: z.infer<typeof Body>): Promise<CallResult | null> {
-  const client = new Anthropic({ timeout: 55_000, maxRetries: 0 });
+  const client = new Anthropic({ timeout: 280_000, maxRetries: 0 });
   const transcript = body.transcript.map((l, i) => `[${i}] ${Math.floor(l.t / 60)}:${String(l.t % 60).padStart(2, "0")} ${l.speaker === "rep" ? "COMERCIAL" : "PROSPECTO"}${l.tone ? ` [tono: ${l.tone}]` : ""}: ${l.text}`).join("\n");
   const rubric = body.rubric.map((c) => `- ${c.key} «${c.name}» (peso ${c.weight}%): ${c.description}`).join("\n");
   const skills = SKILLS.filter((s) => s.appliesTo.includes(body.callType as CallType)).map((s) => `- ${s.name}: ${s.description}`).join("\n");

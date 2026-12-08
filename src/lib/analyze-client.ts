@@ -54,7 +54,7 @@ export async function analyzeCall(opts: { transcript: TranscriptLine[]; callType
         voiceSummary: opts.voiceSummary,
       }),
     });
-    if (!res.ok) return local(res.status === 504 ? "El análisis con Claude superó el tiempo máximo del servidor (60 s)." : `El servidor de análisis respondió con error ${res.status}.`);
+    if (!res.ok) return local(res.status === 504 ? "El análisis con Claude superó el tiempo máximo del servidor (5 min)." : `El servidor de análisis respondió con error ${res.status}.`);
     return (await res.json()) as CallResult;
   } catch {
     return local("No se pudo contactar con el servidor de análisis.");
