@@ -15,6 +15,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-08d",
+    date: "2026-12-08",
+    title: "Sparring IA versión 2: más simple y enfocada",
+    items: [
+      { title: "Empiezas en el Centro de Llamadas", text: "Al entrar se abre el Centro de Llamadas. El menú ahora va en este orden: Llamadas (Centro de Llamadas y Simulador) y luego Resultados (Dashboard y Centro de Entrenamiento)." },
+      { title: "Centro de Entrenamiento más limpio", text: "Quitamos «Objeciones más frecuentes», «Evolución de la tasa de éxito» y «Objeciones por comercial». Se mantienen el embudo, dónde ganas y dónde pierdes, la calidad del prospecto y todas las pestañas." },
+      { title: "Todo en contexto peruano", text: "Los prospectos y frases de ejemplo están adaptados a Perú y todos los montos van en soles (S/). Las frases y objeciones que ves salen de tus llamadas reales y de tus prácticas con IA." },
+      { title: "Prueba gratuita de 30 minutos", text: "Las cuentas nuevas empiezan con 30 minutos gratis para probar el simulador y el análisis de llamadas. Verás tu saldo en la barra lateral y en Cuenta." },
+      { title: "Consumo de minutos fiable", text: "Los minutos que usas en el simulador y al subir llamadas quedan registrados aparte: borrar una llamada ya no cambia tu saldo, y volver a transcribir la misma grabación no cobra dos veces." },
+      { title: "Equipo usa tu rango de fechas", text: "Las sesiones y el score medio de cada miembro en Equipo ahora respetan el rango de fechas, igual que el Dashboard." },
+    ],
+  },
+  {
     id: "2026-12-08c",
     date: "2026-12-08",
     title: "Criterios más claros y práctica más rápida",

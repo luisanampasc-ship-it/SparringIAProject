@@ -74,7 +74,8 @@ export function UploadPanel({ onCreated }: { onCreated: (id: string) => void }) 
     const result = withVoice(await analyzeCall({ transcript, callType: opts.callType, rubrics, repName, prospectName: opts.name, durationSec, offer: myOffer, voiceSummary: voice?.summary }), voice?.tone, voice?.angry ?? []);
     const minutes = durationSec ? Math.max(1, Math.ceil(durationSec / 60)) : opts.minutes;
     updateSession(id, { ...result, transcript: tagTranscriptTones(transcript), status: "analizada", durationSec, durationMin: minutes });
-    spendCredits(minutes);
+    // Audio: el servidor anota el consumo al transcribir. Texto pegado: se anota aquí, una vez por sesión.
+    spendCredits(minutes, opts.file ? undefined : { kind: "texto", ref: id });
     pushNotification({ title: `Análisis de ${opts.name} listo`, body: `Puntuación: ${result.score}/100. Pulsa para ver el análisis completo.`, sessionId: id });
     toast(`Análisis de ${opts.name} listo`);
   }

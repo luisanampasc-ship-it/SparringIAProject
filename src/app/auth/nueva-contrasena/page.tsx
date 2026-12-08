@@ -23,7 +23,7 @@ export default function NuevaContrasenaPage() {
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) return setError(/at least|weak/i.test(error.message) ? "La contraseña debe tener al menos 8 caracteres." : "No se pudo guardar la contraseña. Vuelve a abrir el enlace del correo.");
-    window.location.href = "/simulador";
+    window.location.href = "/llamadas";
   }
 
   const input = "mt-1 h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text outline-none focus:ring-2 focus:ring-primary/30";

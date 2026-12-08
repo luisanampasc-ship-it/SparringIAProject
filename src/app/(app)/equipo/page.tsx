@@ -3,6 +3,7 @@
 import { Mail, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/components/app-state";
+import { applyFilters } from "@/lib/analytics";
 import { Avatar, Badge, Button, Card, InfoTip, Modal, PageHeader, ProgressBar, Select } from "@/components/ui";
 import { REPS } from "@/lib/catalog";
 import { memberToRep } from "@/lib/supabase/data";
@@ -17,7 +18,7 @@ const ROLES: { value: Role; label: string }[] = [
 ];
 
 export default function EquipoPage() {
-  const { sessions, toast, minuteLimits, setMinuteLimit, mode, account, members: dbMembers, invites: dbInvites, updateMember, inviteMember, cancelInvite } = useApp();
+  const { sessions, range, toast, minuteLimits, setMinuteLimit, mode, account, members: dbMembers, invites: dbInvites, updateMember, inviteMember, cancelInvite } = useApp();
   const isDb = mode === "supabase";
   // En modo demo el equipo vive solo en esta página; con Supabase viene de la base de datos.
   const [localMembers, setLocalMembers] = useState<Rep[]>(REPS);
@@ -54,7 +55,7 @@ export default function EquipoPage() {
             <tr className="border-b border-border text-left text-[10px] tracking-wider text-faint uppercase">
               <th className="p-4 font-semibold">Miembro</th>
               <th className="font-semibold">Rol</th>
-              <th className="text-right font-semibold">Sesiones</th>
+              <th className="text-right font-semibold" title="Sesiones analizadas en el rango de fechas seleccionado">Sesiones</th>
               <th className="text-right font-semibold">Score medio</th>
               <th className="pl-6 font-semibold">
                 <span className="inline-flex items-center gap-1">
@@ -67,7 +68,8 @@ export default function EquipoPage() {
           </thead>
           <tbody>
             {members.map((m) => {
-              const ms = sessions.filter((s) => s.repId === m.id && s.status === "analizada");
+              // Mismo criterio que el Dashboard: sesiones analizadas dentro del rango de fechas global.
+              const ms = applyFilters(sessions, { type: "all", repId: m.id, callType: "all", from: range.from, to: range.to });
               return (
                 <tr key={m.id} className="border-b border-border last:border-0">
                   <td className="p-4">

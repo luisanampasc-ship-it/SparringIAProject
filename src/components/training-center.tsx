@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ChevronDown, Mic, ShieldCheck } from "lucide-react";
+import { ArrowRight, ChevronDown, ShieldCheck } from "lucide-react";
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/components/app-state";
@@ -11,7 +11,7 @@ import { ObjectionScript } from "@/components/objection-script";
 import { Interpretation } from "@/components/team";
 import { Avatar, Badge, Card, CardHeader, InfoTip, Pills, ProgressBar, SectionLabel, Segmented } from "@/components/ui";
 import { isClosed, kpis, objectionRanking, recentMoments, skillStats } from "@/lib/analytics";
-import { callTypeLabel, PERSONAS, REPS, skillDescription } from "@/lib/catalog";
+import { callTypeLabel, REPS, skillDescription } from "@/lib/catalog";
 import { oratory, softAverage, softSkills, trustSignals } from "@/lib/insights";
 import { CALL_STRATEGIES, CLIENT_PROFILES } from "@/lib/strategies";
 import type { Rep, Session } from "@/lib/types";
@@ -30,9 +30,12 @@ export function Tecnicas({ sessions }: { sessions: Session[] }) {
   const phrases = new Map<string, { quote: string; category: string; count: number }>();
   sessions.forEach((s) =>
     s.objections.forEach((o) => {
-      const cur = phrases.get(o.quote) ?? { quote: o.quote, category: o.category, count: 0 };
+      // Frases reales dichas por los clientes; se agrupan ignorando mayúsculas, tildes y puntuación.
+      const key = o.quote.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9ñ ]/g, "").replace(/\s+/g, " ").trim();
+      if (!key) return;
+      const cur = phrases.get(key) ?? { quote: o.quote, category: o.category, count: 0 };
       cur.count += 1;
-      phrases.set(o.quote, cur);
+      phrases.set(key, cur);
     }),
   );
   const topPhrases = [...phrases.values()].sort((a, b) => b.count - a.count).slice(0, 6);
@@ -98,45 +101,6 @@ export function Tecnicas({ sessions }: { sessions: Session[] }) {
         )}
       </Card>
 
-      <Card>
-        <CardHeader title="Objeciones por comercial" subtitle="Cuántas veces ha enfrentado cada comercial cada objeción y con qué calidad la gestionó" />
-        <div className="overflow-x-auto p-5 pt-3">
-          <table className="w-full min-w-[560px] text-sm">
-            <thead>
-              <tr className="text-left text-[10px] tracking-wider text-faint uppercase">
-                <th className="py-2 font-semibold">Objeción</th>
-                {REPS.map((r) => (
-                  <th key={r.id} className="text-right font-semibold">
-                    {r.name.split(" ")[0]}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {ranking.map((o) => (
-                <tr key={o.category} className="border-t border-border">
-                  <td className="py-2.5 text-text">{o.category}</td>
-                  {REPS.map((r) => {
-                    const mine = objectionRanking(sessions.filter((s) => s.repId === r.id)).find((x) => x.category === o.category);
-                    return (
-                      <td key={r.id} className="text-right text-xs">
-                        {mine ? (
-                          <>
-                            <b className="text-text">{mine.count}x</b> · <span className={toneText[scoreTone(mine.handling)]}>{mine.handling}%</span>
-                          </>
-                        ) : (
-                          <span className="text-faint">—</span>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
       <ObjectionsAccordion sessions={sessions} />
       <TechnicalSkills sessions={sessions} />
     </div>
@@ -150,7 +114,6 @@ export function Tecnicas({ sessions }: { sessions: Session[] }) {
 export function Estrategias() {
   const [profile, setProfile] = useState(CLIENT_PROFILES[0].id);
   const p = CLIENT_PROFILES.find((x) => x.id === profile)!;
-  const persona = PERSONAS.find((x) => x.id === p.personaId);
   const [callType, setCallType] = useState(CALL_STRATEGIES[0].callType);
   const cs = CALL_STRATEGIES.find((x) => x.callType === callType)!;
   return (
@@ -166,11 +129,6 @@ export function Estrategias() {
             <List title="Cómo reconocerlo" items={p.recognize} dot="bg-info" />
             <List title="Cómo abordarlo" items={p.approach} dot="bg-good" />
             <List title="Qué evitar" items={p.avoid} dot="bg-bad" />
-            {persona && (
-              <Link href={`/simulador?persona=${persona.id}&focus=${encodeURIComponent(`Perfil ${p.name}`)}`} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-on-primary hover:brightness-110">
-                <Mic className="size-3.5" /> Practicar con {persona.name} ({persona.role})
-              </Link>
-            )}
           </div>
           <ObjectionScript script={p.speech} label={`Speech de ejemplo · perfil ${p.name.toLowerCase()}`} />
         </div>

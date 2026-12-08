@@ -22,12 +22,12 @@ export const CLIENT_PROFILES: ClientProfile[] = [
     avoid: ["Exagerar resultados", "Presionar para cerrar sin datos", "Respuestas vagas"],
     speech: {
       quote: "¿Qué ROI tiene esto? Necesito verlo con números.",
-      keyQuestion: "Totalmente lógico. ¿Qué indicador usarías tú para decidir que la inversión ha merecido la pena: más cierres, menos tiempo de rampa o ticket medio?",
+      keyQuestion: "Totalmente lógico. ¿Qué indicador usarías tú para decidir que la inversión valió la pena: más cierres, menos tiempo de rampa o ticket medio?",
       branches: [
         { ifAnswer: "Más cierres", reply: "Un cliente de logística con doce comerciales pasó del 18% al 26% de cierre en tres meses. Con tu volumen, ¿cuánto supondrían ocho puntos más al mes?" },
         { ifAnswer: "Tiempo de rampa", reply: "Los nuevos comerciales practican con prospectos de IA desde el primer día; la rampa media baja de 90 a 50 días. ¿Cuánto te cuesta hoy cada mes de rampa?" },
       ],
-      close: "Te preparo un cálculo con tus cifras y lo revisamos el jueves 20 minutos. ¿Te encaja a las 10:00?",
+      close: "Te preparo un cálculo con tus cifras y lo revisamos el jueves 20 minutos. ¿Te parece a las 10:00?",
     },
     personaId: "p4",
   },
@@ -96,7 +96,7 @@ export const CALL_STRATEGIES: { callType: CallType; title: string; goal: string;
     steps: [
       { title: "Permiso", text: "Reconoce que interrumpes y pide 30 segundos.", example: "Hola Marta, soy Andrea de Sparring. Sé que te pillo en mitad de algo, ¿me das 30 segundos y decides si seguimos?" },
       { title: "Gancho relevante", text: "Menciona un problema típico de su sector, no tu producto.", example: "Hablo con muchos despachos que pierden clientes en temporada de impuestos por no poder hacer seguimiento." },
-      { title: "Pregunta de interés", text: "Una pregunta cerrada y fácil de responder.", example: "¿Os pasa algo parecido o lo tenéis controlado?" },
+      { title: "Pregunta de interés", text: "Una pregunta cerrada y fácil de responder.", example: "¿A ustedes les pasa algo parecido o lo tienen controlado?" },
       { title: "Cierre de reunión", text: "Propón un siguiente paso corto y concreto.", example: "Te propongo 15 minutos el martes para enseñarte cómo lo resuelven otros despachos. ¿Mañana o tarde?" },
     ],
   },
@@ -108,7 +108,7 @@ export const CALL_STRATEGIES: { callType: CallType; title: string; goal: string;
       { title: "Origen", text: "Pregunta qué le llevó a dejar sus datos.", example: "¿Qué te llevó a rellenar el formulario y por qué justo ahora?" },
       { title: "Situación y dolor", text: "Entiende dónde está y qué le impide avanzar.", example: "¿Qué has intentado hasta ahora y qué ha faltado para que funcionara?" },
       { title: "Cuantificar", text: "Lleva el problema a cifras.", example: "¿Cuántas ventas calculas que se escapan al mes por esto?" },
-      { title: "Decisor y presupuesto", text: "Aclara quién decide y la capacidad de inversión antes del pitch.", example: "Si te encaja, ¿lo decides tú o lo tendrías que ver con alguien más?" },
+      { title: "Decisor y presupuesto", text: "Aclara quién decide y la capacidad de inversión antes del pitch.", example: "Si te convence, ¿lo decides tú o lo tendrías que ver con alguien más?" },
     ],
   },
   {

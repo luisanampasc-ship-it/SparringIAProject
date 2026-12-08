@@ -8,7 +8,7 @@ import { useApp } from "@/components/app-state";
 import { TrendArea } from "@/components/charts";
 import { CallTypeSelect, RepSelect, TypeSegmented, useFilters } from "@/components/filters";
 import { Card, CardHeader, Delta, PageHeader, ProgressBar, Tabs } from "@/components/ui";
-import { applyFilters, byCallType, byQuality, dailySeries, kpis, objectionRanking, previousPeriod } from "@/lib/analytics";
+import { applyFilters, byCallType, byQuality, dailySeries, kpis, previousPeriod } from "@/lib/analytics";
 import { callTypeDot, callTypeLabel } from "@/lib/catalog";
 import { interpretSeries } from "@/lib/insights";
 import { avg, cn } from "@/lib/utils";
@@ -41,7 +41,7 @@ function EntrenamientoInner() {
         onChange={setTab}
         tabs={TABS}
       />
-      {tab === "generales" && <Resultados f={f} goObjections={() => setTab("tecnicas")} />}
+      {tab === "generales" && <Resultados f={f} />}
       {tab === "tecnicas" && <Tecnicas sessions={f.filtered} />}
       {tab === "estrategias" && <Estrategias />}
       {tab === "blandas" && <Blandas sessions={f.filtered} />}
@@ -58,7 +58,7 @@ export default function EntrenamientoPage() {
   );
 }
 
-function Resultados({ f, goObjections }: { f: ReturnType<typeof useFilters>; goObjections: () => void }) {
+function Resultados({ f }: { f: ReturnType<typeof useFilters> }) {
   const { sessions } = useApp();
   const k = kpis(f.filtered);
   const prev = applyFilters(sessions, previousPeriod(f.filters));
@@ -68,8 +68,6 @@ function Resultados({ f, goObjections }: { f: ReturnType<typeof useFilters>; goO
   const types = byCallType(f.filtered);
   const worst = types.length ? types[types.length - 1].callType : null;
   const quality = byQuality(f.filtered);
-  const topObj = objectionRanking(f.filtered).slice(0, 3);
-  const maxObj = Math.max(1, ...topObj.map((o) => o.count));
 
   return (
     <div className="space-y-4">
@@ -142,54 +140,28 @@ function Resultados({ f, goObjections }: { f: ReturnType<typeof useFilters>; goO
         </div>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader title="Calidad del prospecto → tasa de cierre" subtitle="Cuánto cierras según cómo calificó la IA al prospecto" />
-          <div className="space-y-4 p-5">
-            {quality.map((q) => (
-              <div key={q.quality} className="flex items-center gap-3 text-sm">
-                <span className="w-24 text-text capitalize">
-                  {q.quality === "caliente" ? "Calientes" : q.quality === "tibio" ? "Tibios" : "Fríos"} <span className="text-xs text-faint">({q.count})</span>
-                </span>
-                <ProgressBar value={q.rate} tone={q.quality === "caliente" ? "primary" : q.quality === "tibio" ? "warn" : "bad"} className="flex-1" />
-                <span className="w-28 text-right text-xs text-muted">
-                  <b className="text-text">{q.rate}%</b> cierre ({q.closed}/{q.count})
-                </span>
-              </div>
-            ))}
-          </div>
-        </Card>
-        <Card>
-          <CardHeader
-            title="Objeciones más frecuentes"
-            subtitle="Top 3 del período — detalle en Habilidades técnicas"
-            right={<button onClick={goObjections} className="rounded-md border border-border px-2 py-1 text-xs text-muted hover:text-text">Ver todas →</button>}
-          />
-          <div className="space-y-4 p-5">
-            {topObj.map((o) => (
-              <div key={o.category} className="flex items-center gap-3 text-sm">
-                <span className="w-52 shrink-0 truncate text-text">{o.category}</span>
-                <ProgressBar value={o.count} max={maxObj} tone="primary" className="flex-1" />
-                <span className="w-8 text-right text-xs font-semibold text-text">{o.count}x</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
-
+      <Card>
+        <CardHeader title="Calidad del prospecto → tasa de cierre" subtitle="Cuánto cierras según cómo calificó la IA al prospecto" />
+        <div className="space-y-4 p-5">
+          {quality.map((q) => (
+            <div key={q.quality} className="flex items-center gap-3 text-sm">
+              <span className="w-24 text-text capitalize">
+                {q.quality === "caliente" ? "Calientes" : q.quality === "tibio" ? "Tibios" : "Fríos"} <span className="text-xs text-faint">({q.count})</span>
+              </span>
+              <ProgressBar value={q.rate} tone={q.quality === "caliente" ? "primary" : q.quality === "tibio" ? "warn" : "bad"} className="flex-1" />
+              <span className="w-28 text-right text-xs text-muted">
+                <b className="text-text">{q.rate}%</b> cierre ({q.closed}/{q.count})
+              </span>
+            </div>
+          ))}
+        </div>
+      </Card>
       <Card>
         <CardHeader title="Evolución de la puntuación" subtitle="Media diaria del período" />
         <div className="p-3">
           <TrendArea data={dailySeries(f.filtered, "score")} />
         </div>
         <Interpretation>{interpretSeries(dailySeries(f.filtered, "score"), "score")}</Interpretation>
-      </Card>
-      <Card>
-        <CardHeader title="Evolución de la tasa de éxito" subtitle="Porcentaje diario de sesiones cerradas" />
-        <div className="p-3">
-          <TrendArea data={dailySeries(f.filtered, "closeRate")} />
-        </div>
-        <Interpretation>{interpretSeries(dailySeries(f.filtered, "closeRate"), "closeRate")}</Interpretation>
       </Card>
     </div>
   );

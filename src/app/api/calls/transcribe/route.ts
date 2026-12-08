@@ -1,5 +1,5 @@
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
-import { requireUser } from "@/lib/supabase/guard";
+import { orgRemainingMinutes, recordUsage, requireUser } from "@/lib/supabase/guard";
 import type { TranscriptLine } from "@/lib/types";
 
 /**
@@ -12,7 +12,8 @@ import type { TranscriptLine } from "@/lib/types";
  */
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+// Llamadas largas: la transcripción puede tardar más de un minuto.
+export const maxDuration = 300;
 
 type Word = { text: string; start?: number; end?: number; type: string; speakerId?: string };
 
@@ -47,11 +48,17 @@ export async function POST(req: Request) {
   if (!process.env.ELEVENLABS_API_KEY) return Response.json({ error: "Para transcribir audios hace falta configurar ElevenLabs (ELEVENLABS_API_KEY)." }, { status: 501 });
   const auth = await requireUser();
   if (auth instanceof Response) return auth;
+  // Sin saldo en la organización no se transcribe (cada transcripción consume créditos de ElevenLabs).
+  if (auth) {
+    const left = await orgRemainingMinutes(auth.supabase);
+    if (left !== null && left <= 0) return Response.json({ error: "Tu organización no tiene minutos disponibles. Revisa el saldo en Cuenta." }, { status: 402 });
+  }
 
   const client = new ElevenLabsClient({ apiKey: process.env.ELEVENLABS_API_KEY });
   const common = { modelId: "scribe_v2", languageCode: "spa", diarize: true, numSpeakers: 2, detectSpeakerRoles: true, tagAudioEvents: false, timestampsGranularity: "word" as const };
 
   let request: Parameters<typeof client.speechToText.convert>[0];
+  let usageRef: string | null = null;
   if ((req.headers.get("content-type") ?? "").includes("application/json")) {
     const body = (await req.json().catch(() => null)) as { audioPath?: string } | null;
     const path = body?.audioPath ?? "";
@@ -60,6 +67,7 @@ export async function POST(req: Request) {
     const { data, error } = await auth.supabase.storage.from("recordings").createSignedUrl(path, 600);
     if (error || !data) return Response.json({ error: "No se encontró la grabación." }, { status: 404 });
     request = { ...common, sourceUrl: data.signedUrl };
+    usageRef = path;
   } else {
     const form = await req.formData().catch(() => null);
     const file = form?.get("file");
@@ -68,14 +76,17 @@ export async function POST(req: Request) {
   }
 
   try {
-    const res = await client.speechToText.convert(request, { timeoutInSeconds: 55 });
+    const res = await client.speechToText.convert(request, { timeoutInSeconds: 280 });
     if (!("words" in res)) return Response.json({ error: "Respuesta inesperada del servicio de transcripción." }, { status: 502 });
     const turns = toTurns(res.words as Word[]);
     if (!turns.length) return Response.json({ error: "No se detectó voz en el audio." }, { status: 422 });
     const rep = repSpeaker(turns);
     const transcript: TranscriptLine[] = turns.map((t) => ({ t: t.t, end: Math.round(t.end * 10) / 10, speaker: t.speaker === rep ? "rep" : "prospect", text: t.text }));
     const lastEnd = (res.words as Word[]).reduce((m, w) => Math.max(m, w.end ?? 0), 0);
-    return Response.json({ transcript, durationSec: Math.round(res.audioDurationSecs ?? lastEnd), rolesFromAudio: rep === "agent" });
+    const durationSec = Math.round(res.audioDurationSecs ?? lastEnd);
+    // El consumo se anota en el servidor con la duración real del audio (una sola vez por grabación).
+    if (auth && usageRef) await recordUsage(auth.supabase, "transcripcion", Math.max(1, Math.ceil(durationSec / 60)), usageRef);
+    return Response.json({ transcript, durationSec, rolesFromAudio: rep === "agent" });
   } catch (e) {
     console.error("ElevenLabs STT:", e);
     const msg = e instanceof Error && /timeout/i.test(e.message) ? "La transcripción tardó demasiado. Prueba con un audio más corto." : "No se pudo transcribir el audio. Revisa el formato o inténtalo más tarde.";

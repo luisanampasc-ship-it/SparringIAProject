@@ -152,7 +152,7 @@ export function generateFromOwnWeb(url: string, base: Persona): Persona {
     segment: "B2B",
     description: `Cliente ideal para ${brand} (${host}), generado a partir de tu propia web: qué vendes, tu propuesta de valor y tus precios. Representa al tipo de comprador que más encaja con tu oferta y las dudas que suele tener antes de comprar.`,
     personality: "Interesado pero compara opciones; valora casos de éxito.",
-    objections: ["¿Por qué vosotros y no la competencia?", "Es más caro de lo que esperaba", "Déjame pensarlo"],
+    objections: ["¿Por qué ustedes y no la competencia?", "Es más caro de lo que esperaba", "Déjame pensarlo"],
   };
 }
 
