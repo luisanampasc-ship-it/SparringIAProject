@@ -15,6 +15,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-08a",
+    date: "2026-12-08",
+    title: "Análisis real de tus llamadas",
+    items: [
+      { title: "Llamadas subidas: transcripción real", text: "Al subir un audio, se transcribe de verdad separando lo que dices tú y lo que dice el cliente. Ya no aparecen conversaciones de ejemplo." },
+      { title: "Evaluación basada en lo que se dijo", text: "La puntuación, las objeciones, los momentos clave y el feedback salen de frases reales de tu llamada, también en el simulador." },
+      { title: "Transcripciones pegadas", text: "Pega la conversación con el formato «Nombre: texto» en cada línea y se analiza tal cual." },
+      { title: "Reanalizar", text: "El botón «Reanalizar» vuelve a evaluar la llamada con tus criterios actuales." },
+    ],
+  },
+  {
     id: "2026-11-28b",
     date: "2026-11-28",
     title: "Análisis de tu voz y detección de enojo",

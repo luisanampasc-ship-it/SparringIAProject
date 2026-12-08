@@ -5,8 +5,9 @@ import { useRef, useState } from "react";
 import { useApp } from "@/components/app-state";
 import { Badge, Button, Pills, Select } from "@/components/ui";
 import { CURRENT_USER, REPS } from "@/lib/catalog";
-import { simulateAnalyzedSession } from "@/lib/demo-data";
-import type { CallType, Session } from "@/lib/types";
+import { AnalyzeError, analyzeCall, pendingSession, transcribeRecording } from "@/lib/analyze-client";
+import { parsePastedTranscript, pastedProspectName, tagTranscriptTones } from "@/lib/call-analysis";
+import type { CallType, TranscriptLine } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const ACCEPT = ["mp3", "mp4", "m4a", "wav", "webm", "ogg", "mov"];
@@ -18,7 +19,7 @@ const TYPE_OPTS: { value: CallType; label: string }[] = [
 ];
 
 export function UploadPanel({ onCreated }: { onCreated: (id: string) => void }) {
-  const { addSession, updateSession, spendCredits, pushNotification, toast, rubrics, credits, uploadRecording } = useApp();
+  const { addSession, updateSession, spendCredits, pushNotification, toast, rubrics, credits, uploadRecording, myOffer } = useApp();
   const [audioType, setAudioType] = useState<CallType>("videollamada");
   const [textType, setTextType] = useState<CallType>("videollamada");
   const [text, setText] = useState("");
@@ -27,30 +28,51 @@ export function UploadPanel({ onCreated }: { onCreated: (id: string) => void }) 
   const [prospect, setProspect] = useState("");
   const input = useRef<HTMLInputElement>(null);
 
-  function start(opts: { callType: CallType; hasAudio: boolean; audioUrl?: string; file?: File; name: string; minutes: number }) {
+  function start(opts: { callType: CallType; hasAudio: boolean; audioUrl?: string; file?: File; text?: string; name: string; minutes: number }) {
     if (credits < opts.minutes) {
       toast("No tienes créditos suficientes para analizar esta llamada");
       return;
     }
     const id = `u-${crypto.randomUUID()}`;
-    const placeholder: Session = {
-      ...simulateAnalyzedSession({ id, type: "real", callType: opts.callType, prospectName: opts.name, repId, hasAudio: opts.hasAudio, audioUrl: opts.audioUrl, rubrics }),
-      status: "procesando",
-      score: 0,
-    };
-    addSession(placeholder);
-    // Con Supabase, el audio se guarda en Storage para poder escucharlo después de recargar.
-    if (opts.file) uploadRecording(id, opts.file).then((path) => path && updateSession(id, { audioPath: path }));
-    spendCredits(opts.minutes);
+    addSession(pendingSession({ id, type: "real", callType: opts.callType, prospectName: opts.name, repId, hasAudio: opts.hasAudio, audioUrl: opts.audioUrl, durationMin: opts.minutes }));
     onCreated(id);
-    toast("Analizando la llamada… te avisaremos cuando esté lista");
-    // En producción: POST /api/analyze y polling/realtime hasta que el job termine.
-    setTimeout(() => {
-      const done = simulateAnalyzedSession({ id, type: "real", callType: opts.callType, prospectName: opts.name, repId, hasAudio: opts.hasAudio, audioUrl: opts.audioUrl, rubrics });
-      updateSession(id, done);
-      pushNotification({ title: `Análisis de ${opts.name} listo`, body: `Puntuación: ${done.score}/100. Pulsa para ver el análisis completo.`, sessionId: id });
-      toast(`Análisis de ${opts.name} listo`);
-    }, 4000);
+    toast(opts.file ? "Transcribiendo y analizando la llamada… te avisaremos cuando esté lista" : "Analizando la transcripción…");
+    runPipeline(id, opts).catch((e) => {
+      // Si algo falla, la sesión queda «sin análisis» (nunca con datos de ejemplo) y se explica el motivo.
+      console.error(e);
+      updateSession(id, { status: "sin_analisis" });
+      toast(e instanceof AnalyzeError ? e.message : "No se pudo analizar la llamada. Inténtalo de nuevo.");
+    });
+  }
+
+  /** Transcripción real (ElevenLabs) + evaluación real (Claude o análisis básico) de la llamada. */
+  async function runPipeline(id: string, opts: { callType: CallType; file?: File; text?: string; name: string; minutes: number }) {
+    let transcript: TranscriptLine[] = [];
+    let durationSec: number | undefined;
+    if (opts.file) {
+      // Con Supabase, el audio se guarda en Storage (para escucharlo después) y se transcribe desde allí.
+      const path = await uploadRecording(id, opts.file);
+      if (path) updateSession(id, { audioPath: path });
+      const res = await transcribeRecording(path ? { audioPath: path } : { file: opts.file });
+      transcript = res.transcript;
+      durationSec = res.durationSec;
+    } else if (opts.text) {
+      transcript = parsePastedTranscript(opts.text, REPS.find((r) => r.id === repId)?.name);
+      if (transcript.length < 2) throw new AnalyzeError("No se reconocieron intervenciones. Usa el formato «Nombre: texto» en cada línea.");
+      // Si no se escribió el nombre del prospecto, se toma de la transcripción («Rosa: …»).
+      const named = !prospect.trim() && pastedProspectName(opts.text, transcript);
+      if (named) {
+        opts = { ...opts, name: named };
+        updateSession(id, { prospectName: named });
+      }
+    }
+    const repName = REPS.find((r) => r.id === repId)?.name ?? "El comercial";
+    const result = await analyzeCall({ transcript, callType: opts.callType, rubrics, repName, prospectName: opts.name, durationSec, offer: myOffer });
+    const minutes = durationSec ? Math.max(1, Math.ceil(durationSec / 60)) : opts.minutes;
+    updateSession(id, { ...result, transcript: tagTranscriptTones(transcript), status: "analizada", durationSec, durationMin: minutes });
+    spendCredits(minutes);
+    pushNotification({ title: `Análisis de ${opts.name} listo`, body: `Puntuación: ${result.score}/100. Pulsa para ver el análisis completo.`, sessionId: id });
+    toast(`Análisis de ${opts.name} listo`);
   }
 
   function handleFile(file: File) {
@@ -86,7 +108,7 @@ export function UploadPanel({ onCreated }: { onCreated: (id: string) => void }) 
           </p>
           <Badge className="bg-primary text-on-primary">RECOMENDADO</Badge>
         </div>
-        <p className="mt-1 text-xs text-muted">Escuchamos el audio y medimos pausas, energía, cercanía y control del tono. Es el análisis más preciso.</p>
+        <p className="mt-1 text-xs text-muted">Transcribimos el audio separando comercial y cliente, y evaluamos la llamada con tu rúbrica a partir de lo que se dijo.</p>
         <div className="mt-3">
           <Pills value={audioType} onChange={setAudioType} options={TYPE_OPTS} />
         </div>
@@ -121,7 +143,7 @@ export function UploadPanel({ onCreated }: { onCreated: (id: string) => void }) 
           <FileText className="size-4 text-primary" /> Pega la transcripción · <span className="font-normal text-muted">Análisis completo sin análisis de tono</span>
         </p>
         <p className="mt-1 text-xs text-muted">
-          Pégala tal cual desde Fathom, Fireflies, Zoom, Google Meet o como texto plano. Detectamos automáticamente quién es el comercial y quién el prospecto.
+          Pégala desde Fathom, Fireflies, Zoom o Google Meet, con una intervención por línea en formato «Nombre: texto». La primera persona que habla se toma como comercial (o usa «Comercial:» y «Cliente:»).
         </p>
         <div className="mt-3">
           <Pills value={textType} onChange={setTextType} options={TYPE_OPTS} />
@@ -139,7 +161,7 @@ export function UploadPanel({ onCreated }: { onCreated: (id: string) => void }) 
             disabled={text.trim().length < 50}
             onClick={() => {
               const words = text.trim().split(/\s+/).length;
-              start({ callType: textType, hasAudio: false, name: prospect || "Transcripción pegada", minutes: Math.max(1, Math.ceil(words / 150)) });
+              start({ callType: textType, hasAudio: false, text, name: prospect || "Transcripción pegada", minutes: Math.max(1, Math.ceil(words / 150)) });
               setText("");
             }}
           >

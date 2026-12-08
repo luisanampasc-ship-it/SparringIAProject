@@ -45,7 +45,7 @@ function quality(r: () => number, bias: number): Quality {
   return "mal";
 }
 
-function buildScript(category: string, quote: string): ObjectionInstance["script"] {
+export function buildScript(category: string, quote: string): ObjectionInstance["script"] {
   const map: Record<string, ObjectionInstance["script"]> = {
     "Dinero / Capacidad de inversión": {
       quote,

@@ -176,6 +176,8 @@ export interface Session {
   skills: SkillResult[];
   moments: KeyMoment[];
   analysis: Analysis | null;
+  /** De dónde sale la evaluación: "ia" (Claude) o "reglas" (análisis básico sobre la transcripción real). */
+  analysisSource?: "ia" | "reglas";
   transcript: TranscriptLine[];
   versions: number;
   hasAudio: boolean;

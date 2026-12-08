@@ -160,7 +160,7 @@ export const WaveformPlayer = forwardRef<PlayerHandle, { audioUrl?: string; fall
       </div>
       <span className="w-10 text-right text-xs text-muted tabular-nums">{fmt(duration)}</span>
       </div>
-      {!audioUrl && <p className="mt-1.5 text-[11px] text-faint">Sin grabación de audio: es una sesión de ejemplo.</p>}
+      {!audioUrl && <p className="mt-1.5 text-[11px] text-faint">Esta sesión no tiene grabación de audio.</p>}
       {audioUrl && failed && (
         <p className="mt-1.5 text-[11px] text-warn">
           {waiting ? "Procesando la grabación… aparecerá aquí sola en unos segundos." : "La grabación aún no está disponible."}{" "}
