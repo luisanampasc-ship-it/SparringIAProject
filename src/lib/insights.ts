@@ -110,7 +110,7 @@ export function interpretSeries(data: { day: string; value: number; min?: number
 /* Oratoria y muletillas                                           */
 /* ---------------------------------------------------------------- */
 
-export const FILLERS = ["eh", "bueno", "o sea", "pues", "mira", "a ver", "¿vale?", "¿sabes?", "básicamente", "la verdad", "en plan", "digamos"];
+export const FILLERS = ["eh", "bueno", "o sea", "pues", "mira", "a ver", "¿ya?", "¿me entiendes?", "básicamente", "la verdad", "de repente", "digamos"];
 
 function countOccurrences(text: string, filler: string) {
   const escaped = filler.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

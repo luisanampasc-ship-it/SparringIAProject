@@ -16,22 +16,22 @@ function rng(seed: number) {
 }
 
 const REAL_PROSPECTS = [
-  "Eduardo Ruiz", "María Paredes", "Juan Rodríguez", "Marcos Gil", "Carmen López", "Sofía Méndez",
-  "Pablo Serrano", "Laura Benítez", "Diego Fuentes", "Nuria Campos", "Alberto Prieto", "Irene Molina",
-  "Hugo Delgado", "Patricia Romero", "Sergio Blanco", "Ana Lozano", "Ramón Vega", "Cristina Peña",
-  "Iván Cabrera", "Lorena Duarte", "Felipe Arias", "Rocío Marín", "Daniel Sanz", "Clara Esteban", "Víctor León",
+  "Eduardo Ruiz", "María Paredes", "Juan Rodríguez", "Marcos Quispe", "Carmen López", "Sofía Méndez",
+  "Pablo Huamán", "Laura Benavides", "Diego Fuentes", "Nuria Campos", "Alberto Prieto", "Irene Mamani",
+  "Hugo Delgado", "Patricia Romero", "Sergio Chávez", "Ana Lozano", "Ramón Vega", "Cristina Peña",
+  "Iván Cabrera", "Lorena Salazar", "Felipe Arias", "Rocío Vásquez", "Daniel Torres", "Clara Ccahuana", "Víctor León",
 ];
 
 const PRODUCT = "programa de formación en ventas consultivas";
 
 const QUOTES_BY_CATEGORY: Record<string, string[]> = {
-  "Dinero / Capacidad de inversión": ["¿Y de cuánto estamos hablando?", "Son 4,000 soles… no sé si me lo puedo permitir ahora.", "¿Cuánto costaba el año pasado?"],
-  "Tiempo / No es el momento": ["Ahora mismo estamos a tope, quizá después del verano.", "No tengo tiempo ni para respirar."],
+  "Dinero / Capacidad de inversión": ["¿Y de cuánto estamos hablando?", "Son 4,000 soles… no sé si me lo puedo permitir ahora.", "¿Y hay alguna facilidad de pago? ¿Se puede en cuotas?"],
+  "Tiempo / No es el momento": ["Ahorita estamos full, de repente después de Fiestas Patrias.", "Pucha, no tengo tiempo ni para almorzar."],
   "Confianza / Credibilidad": ["¿Y cómo sé que esto funciona de verdad?", "Ya contraté algo parecido y no sirvió."],
   "Autoridad / Decisión compartida": ["Lo tengo que consultar con mi socio.", "Esto lo decide dirección, no yo."],
   "Necesidad / No ve el problema": ["La verdad es que ya vendemos bastante bien.", "No creo que lo necesitemos."],
   "Logística / Operativa": ["¿Cuántas horas a la semana me va a quitar?", "Mi equipo trabaja en turnos, no sé cómo encajarlo."],
-  "Indecisión / Me lo tengo que pensar": ["Déjame pensarlo y te digo algo.", "Mándame la información y lo vemos."],
+  "Indecisión / Me lo tengo que pensar": ["Déjame pensarlo y te digo algo.", "Mándame la información por WhatsApp y lo vemos."],
 };
 
 function pick<T>(r: () => number, xs: T[]): T {
@@ -93,7 +93,7 @@ function buildTranscript(r: () => number, prospect: string, repName: string, obj
   const pFirst = prospect.split(" ")[0];
   const lines: [TranscriptLine["speaker"], string][] = [
     ["rep", `Hola ${pFirst}, soy ${first}. ¿Qué tal todo? Gracias por sacar este rato.`],
-    ["prospect", "Bien, bien, con mucho lío pero bien."],
+    ["prospect", "Bien, bien, con harta chamba pero bien."],
     ["rep", "Te cuento cómo había pensado la llamada: unos minutos para entender tu situación, luego te enseño cómo trabajamos y al final vemos si tiene sentido seguir. ¿Te parece?"],
     ["prospect", "Perfecto."],
     ["rep", "¿Qué te llevó a dejar tus datos y por qué justo ahora?"],
@@ -116,7 +116,7 @@ function buildTranscript(r: () => number, prospect: string, repName: string, obj
   const withFillers = lines.map(([speaker, text]): [TranscriptLine["speaker"], string] => {
     if (speaker !== "rep" || f() > fillerRate) return [speaker, text];
     const start = pick(f, ["Eh, ", "Bueno, ", "O sea, ", "Pues ", "Mira, ", "A ver, "]);
-    const end = f() > 0.5 ? pick(f, [", ¿vale?", ", ¿sabes?", ", básicamente.", ", la verdad."]) : "";
+    const end = f() > 0.5 ? pick(f, [", ¿ya?", ", ¿me entiendes?", ", básicamente.", ", la verdad."]) : "";
     const body = end ? text.replace(/[.?!]$/, "") : text;
     return [speaker, `${start}${body.charAt(0).toLowerCase()}${body.slice(1)}${end}`];
   });

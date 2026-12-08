@@ -161,10 +161,10 @@ export function TrainingConfigModal({ persona, onClose, onStart }: { persona: Pe
 const PROSPECT_LINES = [
   "¿Sí? ¿Quién es?",
   "Mira, ahora mismo estoy bastante liado, ¿de qué se trata?",
-  "Ya, bueno… eso me lo dicen muchos. ¿Y en qué se diferencia lo vuestro?",
+  "Ya, bueno… eso me lo dicen muchos. ¿Y en qué se diferencia lo de ustedes?",
   "¿Y de cuánto estamos hablando?",
   "Uf, no sé. Lo tendría que consultar.",
-  "Vale, mándame algo y lo vemos.",
+  "Ya, mándame algo por WhatsApp y lo vemos.",
 ];
 
 /** Detección de turnos (modo demo). En producción la hace OpenAI Realtime con `turn_detection: { type: "server_vad" }`. */
@@ -224,7 +224,7 @@ function createRecognition(): Recognition | null {
 
 /** Pantalla de pre-llamada + llamada en vivo (modo demo). */
 export function CallScreen({ persona, config, onExit }: { persona: Persona; config: TrainingConfig; onExit: () => void }) {
-  const { spendCredits, addSession, updateSession, uploadRecording, rubrics, pushNotification, toast, sessions, minuteLimits, myOffer } = useApp();
+  const { spendCredits, addSession, updateSession, uploadRecording, rubrics, pushNotification, toast, sessions, minuteLimits, myOffer, credits } = useApp();
   const router = useRouter();
   const [phase, setPhase] = useState<"ready" | "live" | "ending">("ready");
   const [seconds, setSeconds] = useState(0); // duración total de la llamada
@@ -272,7 +272,8 @@ export function CallScreen({ persona, config, onExit }: { persona: Persona; conf
 
   const limit = minuteLimits[CURRENT_USER.id] ?? 0;
   const used = minutesUsedThisMonth(sessions, CURRENT_USER.id);
-  const remainingMin = Math.max(0, limit - used);
+  // Lo que quede antes: tu límite mensual o el saldo de la organización (p. ej. los 30 min de la prueba gratuita).
+  const remainingMin = Math.max(0, Math.min(limit - used, credits));
   const remainingSec = remainingMin * 60 - billable;
 
   const setTurnBoth = (t: Turn) => {
@@ -526,7 +527,7 @@ export function CallScreen({ persona, config, onExit }: { persona: Persona; conf
 
   async function start() {
     if (remainingMin <= 0) {
-      toast("Has alcanzado tu límite mensual de minutos de simulador");
+      toast(credits <= 0 ? "Tu organización no tiene minutos disponibles. Revisa el saldo en Cuenta." : "Has alcanzado tu límite mensual de minutos de simulador");
       return;
     }
     setConnecting(true);

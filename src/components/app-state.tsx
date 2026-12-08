@@ -2,7 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { CURRENT_USER, DEFAULT_MINUTE_LIMITS, DEFAULT_RUBRICS, INTEGRATIONS, PERSONAS, REPS, normalizeRubrics, setRoster } from "@/lib/catalog";
+import { CURRENT_USER, DEFAULT_MINUTE_LIMITS, DEFAULT_RUBRICS, INTEGRATIONS, LEGACY_PERSONA_NAMES, PERSONAS, REPS, normalizeRubrics, setRoster } from "@/lib/catalog";
 import { getSupabase } from "@/lib/supabase/client";
 import { DEFAULT_PREFS, initials, loadOrgData, memberToRep, SetupError, sessionRow, uploadRecording, type InviteRow, type MemberRow, type Prefs } from "@/lib/supabase/data";
 import { generateDemoData, recomputeScore } from "@/lib/demo-data";
@@ -65,8 +65,10 @@ interface AppState {
   rubrics: Rubrics;
   notifications: AppNotification[];
   credits: number;
-  /** Minutos incluidos en el plan de la organización cada mes. */
+  /** Minutos incluidos en el plan de la organización (cada mes, o en total si es la prueba gratuita). */
   planMinutes: number;
+  /** "prueba": prueba gratuita de 30 min que no se renueva; "equipo": plan mensual. */
+  plan: "prueba" | "equipo";
   /** Texto de renovación de los créditos (p. ej. "el día 1 de cada mes"). */
   creditsRenewal: string;
   range: DateRange;
@@ -138,6 +140,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [credits, setCredits] = useState(217);
   // Con Supabase: minutos consumidos por toda la organización este mes (simulaciones y llamadas subidas).
   const [orgUsed, setOrgUsed] = useState(0);
+  const [plan, setPlan] = useState<{ plan: "prueba" | "equipo"; minutes: number }>({ plan: "equipo", minutes: PLAN_MINUTES });
   const usageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [range, setRange] = useState<DateRange>(() => presetRange("1M", new Date(0)));
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -212,6 +215,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         setMode("supabase");
         setAccount({ userId: data.userId, orgId: data.orgId, orgName: data.orgName, name: me.name, email: me.email, role: me.role });
         setMembers(data.members);
+        setPlan({ plan: data.plan, minutes: data.planMinutes });
         setInvites(data.invites);
         setMinuteLimits(Object.fromEntries(data.members.map((m) => [m.user_id, m.minute_limit])));
         // Puntuaciones recalculadas con los criterios vigentes (p. ej. tras añadir «Presentación»).
@@ -231,7 +235,19 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           const { error } = await sb.from("personas").insert(seeded.map((p) => ({ id: p.id, org_id: data.orgId, created_by: data.userId, data: p })));
           if (error) console.error("seed personas", error);
         } else {
-          setPersonas(data.personas);
+          // Prospectos de ejemplo sin editar: se actualizan a la versión adaptada a Perú (sin tocar los creados por el equipo).
+          const refreshed = data.personas.map((p) => {
+            const base = /^(p\d+)-/.exec(p.id)?.[1];
+            const fresh = base ? PERSONAS.find((x) => x.id === base) : undefined;
+            if (!base || !fresh || p.name !== LEGACY_PERSONA_NAMES[base] || p.description === fresh.description) return p;
+            return { ...fresh, id: p.id, createdBy: p.createdBy };
+          });
+          setPersonas(refreshed);
+          const changed = refreshed.filter((p, i) => p !== data.personas[i]);
+          for (const p of changed) {
+            const { error } = await sb.from("personas").update({ data: p }).eq("id", p.id);
+            if (error) console.error("actualizar prospecto de ejemplo", error);
+          }
         }
         setReady(true);
       })
@@ -250,13 +266,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     usageTimer.current = setTimeout(async () => {
       const { data, error } = await sb.rpc("org_minutes_used");
       if (!error && typeof data === "number") return setOrgUsed(data);
-      // Sin la función 0003 en la base de datos: se calcula con las sesiones visibles.
+      // Sin la función 0003 en la base de datos: se calcula con las sesiones visibles (en la prueba cuentan todas).
       const monthStart = new Date();
       monthStart.setDate(1);
       monthStart.setHours(0, 0, 0, 0);
-      setOrgUsed(sessionsRef.current.filter((s) => s.date >= monthStart).reduce((a, s) => a + s.durationMin, 0));
+      setOrgUsed(sessionsRef.current.filter((s) => plan.plan === "prueba" || s.date >= monthStart).reduce((a, s) => a + s.durationMin, 0));
     }, 1500);
-  }, [mode, sessions]);
+  }, [mode, sessions, plan.plan]);
 
   const updateSession = useCallback(
     (id: string, patch: Partial<Session>) => {
@@ -299,9 +315,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         saveLocal("sparring.integrations", next);
         persist("las integraciones", (sb, orgId) => sb.from("organizations").update({ integrations: next }).eq("id", orgId));
       },
-      credits: mode === "supabase" ? Math.max(0, PLAN_MINUTES - orgUsed) : credits,
-      planMinutes: PLAN_MINUTES,
-      creditsRenewal: mode === "supabase" ? "el día 1 de cada mes" : "el día 24", toasts, notes, minuteLimits, myOffer,
+      credits: mode === "supabase" ? Math.max(0, plan.minutes - orgUsed) : credits,
+      planMinutes: mode === "supabase" ? plan.minutes : PLAN_MINUTES,
+      plan: mode === "supabase" ? plan.plan : "equipo",
+      creditsRenewal: mode === "supabase" ? (plan.plan === "prueba" ? "" : "el día 1 de cada mes") : "el día 24", toasts, notes, minuteLimits, myOffer,
       setRange,
       setMyOffer: (o) => {
         setMyOfferState(o);
@@ -429,7 +446,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }),
     // rosterVersion: el equipo vive fuera de React (REPS/CURRENT_USER); al cambiarlo hay que redibujar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ready, loadError, mode, account, members, invites, sessions, personas, rubrics, notifications, credits, orgUsed, range, prefs, integrations, rosterVersion, toasts, notes, minuteLimits, myOffer, updateSession, persist, toast],
+    [ready, loadError, mode, account, members, invites, sessions, personas, rubrics, notifications, credits, orgUsed, plan, range, prefs, integrations, rosterVersion, toasts, notes, minuteLimits, myOffer, updateSession, persist, toast],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

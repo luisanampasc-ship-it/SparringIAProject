@@ -154,7 +154,7 @@ function analyzeWithRules(site: ScrapedSite, kind: "client" | "own", offer: stri
       segment: consumer ? "B2C" : "B2B",
       situation: `Necesita ${offering[0]?.toLowerCase() ?? "lo que ofrece la empresa"} y está comparando varias opciones antes de decidir. Le preocupa elegir bien y pagar un precio justo.`,
       personality: "Interesado pero prudente; valora casos de éxito y garantías",
-      objections: ["¿Por qué vosotros y no la competencia?", "Es más caro de lo que esperaba", "Déjame pensarlo y te digo algo"],
+      objections: ["¿Por qué ustedes y no la competencia?", "Es más caro de lo que esperaba", "Déjame pensarlo y te digo algo"],
       interestedIn: "",
     },
   };
