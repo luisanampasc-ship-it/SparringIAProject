@@ -23,6 +23,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       { title: "Centro de Entrenamiento más limpio", text: "Quitamos «Objeciones más frecuentes», «Evolución de la tasa de éxito» y «Objeciones por comercial». Se mantienen el embudo, dónde ganas y dónde pierdes, la calidad del prospecto y todas las pestañas." },
       { title: "Todo en contexto peruano", text: "Los prospectos y frases de ejemplo están adaptados a Perú y todos los montos van en soles (S/). Las frases y objeciones que ves salen de tus llamadas reales y de tus prácticas con IA." },
       { title: "Prueba gratuita de 30 minutos", text: "Las cuentas nuevas empiezan con 30 minutos gratis para probar el simulador y el análisis de llamadas. Verás tu saldo en la barra lateral y en Cuenta." },
+      { title: "Consumo de minutos fiable", text: "Los minutos que usas en el simulador y al subir llamadas quedan registrados aparte: borrar una llamada ya no cambia tu saldo, y volver a transcribir la misma grabación no cobra dos veces." },
       { title: "Equipo usa tu rango de fechas", text: "Las sesiones y el score medio de cada miembro en Equipo ahora respetan el rango de fechas, igual que el Dashboard." },
     ],
   },

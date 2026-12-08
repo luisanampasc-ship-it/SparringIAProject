@@ -89,7 +89,14 @@ interface AppState {
   saveRubrics: (r: Rubrics) => void;
   archiveNotification: (id: string) => void;
   pushNotification: (n: Omit<AppNotification, "id" | "date" | "archived">) => void;
-  spendCredits: (min: number) => void;
+  /**
+   * Descuenta minutos del saldo. Con Supabase, la transcripción y el simulador los anota el servidor;
+   * para lo que solo conoce el navegador (transcripción pegada) se pasa `usage` y se anota en el registro.
+   * Después se vuelve a leer el saldo.
+   */
+  spendCredits: (min: number, usage?: { kind: "texto"; ref: string }) => void;
+  /** Vuelve a leer el saldo de la organización (tras anotar consumo en el servidor). */
+  refreshUsage: () => void;
   setNote: (id: string, text: string) => void;
   toast: (message: string) => void;
 }
@@ -257,7 +264,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
   }, [toast]);
 
-  // Recalcula el saldo cuando cambian las sesiones (con una pequeña espera para agrupar cambios).
+  // Recalcula el saldo (con una pequeña espera para agrupar cambios).
+  const [usageTick, setUsageTick] = useState(0);
   useEffect(() => {
     if (mode !== "supabase") return;
     const sb = getSupabase();
@@ -266,13 +274,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     usageTimer.current = setTimeout(async () => {
       const { data, error } = await sb.rpc("org_minutes_used");
       if (!error && typeof data === "number") return setOrgUsed(data);
-      // Sin la función 0003 en la base de datos: se calcula con las sesiones visibles (en la prueba cuentan todas).
+      // Sin la función en la base de datos: se calcula con las sesiones visibles (en la prueba cuentan todas).
       const monthStart = new Date();
       monthStart.setDate(1);
       monthStart.setHours(0, 0, 0, 0);
       setOrgUsed(sessionsRef.current.filter((s) => plan.plan === "prueba" || s.date >= monthStart).reduce((a, s) => a + s.durationMin, 0));
     }, 1500);
-  }, [mode, sessions, plan.plan]);
+  }, [mode, sessions, plan.plan, usageTick]);
 
   const updateSession = useCallback(
     (id: string, patch: Partial<Session>) => {
@@ -429,7 +437,17 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         );
       },
       // Con Supabase el saldo se calcula a partir de las sesiones guardadas.
-      spendCredits: (min) => setCredits((c) => Math.max(0, c - min)),
+      spendCredits: (min, usage) => {
+        if (mode !== "supabase") return setCredits((c) => Math.max(0, c - min));
+        const sb = getSupabase();
+        if (usage && sb) {
+          sb.rpc("record_usage", { p_kind: usage.kind, p_minutes: min, p_ref: usage.ref }).then(({ error }) => {
+            if (error && !/record_usage|function/i.test(error.message)) console.error("No se pudo registrar el consumo", error.message);
+            setUsageTick((t) => t + 1);
+          });
+        } else setUsageTick((t) => t + 1);
+      },
+      refreshUsage: () => setUsageTick((t) => t + 1),
       setNote: (id, text) => {
         setNotes((prev) => {
           const next = { ...prev, [id]: text };
@@ -446,7 +464,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }),
     // rosterVersion: el equipo vive fuera de React (REPS/CURRENT_USER); al cambiarlo hay que redibujar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ready, loadError, mode, account, members, invites, sessions, personas, rubrics, notifications, credits, orgUsed, plan, range, prefs, integrations, rosterVersion, toasts, notes, minuteLimits, myOffer, updateSession, persist, toast],
+    [ready, loadError, mode, account, members, invites, sessions, personas, rubrics, notifications, credits, orgUsed, plan, usageTick, range, prefs, integrations, rosterVersion, toasts, notes, minuteLimits, myOffer, updateSession, persist, toast],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

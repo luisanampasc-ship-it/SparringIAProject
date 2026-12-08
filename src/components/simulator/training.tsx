@@ -224,7 +224,7 @@ function createRecognition(): Recognition | null {
 
 /** Pantalla de pre-llamada + llamada en vivo (modo demo). */
 export function CallScreen({ persona, config, onExit }: { persona: Persona; config: TrainingConfig; onExit: () => void }) {
-  const { spendCredits, addSession, updateSession, uploadRecording, rubrics, pushNotification, toast, sessions, minuteLimits, myOffer, credits } = useApp();
+  const { spendCredits, refreshUsage, addSession, updateSession, uploadRecording, rubrics, pushNotification, toast, sessions, minuteLimits, myOffer, credits } = useApp();
   const router = useRouter();
   const [phase, setPhase] = useState<"ready" | "live" | "ending">("ready");
   const [seconds, setSeconds] = useState(0); // duración total de la llamada
@@ -692,6 +692,16 @@ export function CallScreen({ persona, config, onExit }: { persona: Persona; conf
     const tot = totals.current;
     // Se mide con el reloj (no con el estado) porque hangUp también se llama desde callbacks antiguos.
     const callSec = Math.max(1, elapsed());
+    // Consumo: lo anota el servidor comprobando la duración real con ElevenLabs (no se puede borrar después).
+    if (conversationId.current) {
+      fetch("/api/voice/usage", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ conversationId: conversationId.current, billableSec: Math.floor(billableMs.current / 1000) }),
+      })
+        .catch(() => undefined)
+        .finally(refreshUsage);
+    }
     setTimeout(() => {
       // Si algo falla al preparar la sesión, se avisa y se cierra la pantalla (nunca queda bloqueada).
       try {

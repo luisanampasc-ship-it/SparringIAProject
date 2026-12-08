@@ -1,5 +1,5 @@
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
-import { orgRemainingMinutes, requireUser } from "@/lib/supabase/guard";
+import { orgRemainingMinutes, recordUsage, requireUser } from "@/lib/supabase/guard";
 import type { TranscriptLine } from "@/lib/types";
 
 /**
@@ -58,6 +58,7 @@ export async function POST(req: Request) {
   const common = { modelId: "scribe_v2", languageCode: "spa", diarize: true, numSpeakers: 2, detectSpeakerRoles: true, tagAudioEvents: false, timestampsGranularity: "word" as const };
 
   let request: Parameters<typeof client.speechToText.convert>[0];
+  let usageRef: string | null = null;
   if ((req.headers.get("content-type") ?? "").includes("application/json")) {
     const body = (await req.json().catch(() => null)) as { audioPath?: string } | null;
     const path = body?.audioPath ?? "";
@@ -66,6 +67,7 @@ export async function POST(req: Request) {
     const { data, error } = await auth.supabase.storage.from("recordings").createSignedUrl(path, 600);
     if (error || !data) return Response.json({ error: "No se encontró la grabación." }, { status: 404 });
     request = { ...common, sourceUrl: data.signedUrl };
+    usageRef = path;
   } else {
     const form = await req.formData().catch(() => null);
     const file = form?.get("file");
@@ -81,7 +83,10 @@ export async function POST(req: Request) {
     const rep = repSpeaker(turns);
     const transcript: TranscriptLine[] = turns.map((t) => ({ t: t.t, end: Math.round(t.end * 10) / 10, speaker: t.speaker === rep ? "rep" : "prospect", text: t.text }));
     const lastEnd = (res.words as Word[]).reduce((m, w) => Math.max(m, w.end ?? 0), 0);
-    return Response.json({ transcript, durationSec: Math.round(res.audioDurationSecs ?? lastEnd), rolesFromAudio: rep === "agent" });
+    const durationSec = Math.round(res.audioDurationSecs ?? lastEnd);
+    // El consumo se anota en el servidor con la duración real del audio (una sola vez por grabación).
+    if (auth && usageRef) await recordUsage(auth.supabase, "transcripcion", Math.max(1, Math.ceil(durationSec / 60)), usageRef);
+    return Response.json({ transcript, durationSec, rolesFromAudio: rep === "agent" });
   } catch (e) {
     console.error("ElevenLabs STT:", e);
     const msg = e instanceof Error && /timeout/i.test(e.message) ? "La transcripción tardó demasiado. Prueba con un audio más corto." : "No se pudo transcribir el audio. Revisa el formato o inténtalo más tarde.";
