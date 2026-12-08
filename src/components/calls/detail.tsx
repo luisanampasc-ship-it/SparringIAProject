@@ -62,7 +62,9 @@ export function CallDetail({ session, onBack, initialTab = "resumen" }: { sessio
     try {
       let transcript = session.transcript;
       let durationSec = session.durationSec;
-      if (transcript.length < 2) {
+      // Llamadas subidas antes del análisis real: su transcripción era de ejemplo, así que se transcribe de nuevo el audio.
+      const legacyUpload = session.type === "real" && !session.analysisSource && Boolean(session.audioPath);
+      if (transcript.length < 2 || legacyUpload) {
         if (!session.audioPath) throw new AnalyzeError("Esta llamada no tiene transcripción ni grabación guardada para transcribir.");
         const res = await transcribeRecording({ audioPath: session.audioPath });
         transcript = tagTranscriptTones(res.transcript);
