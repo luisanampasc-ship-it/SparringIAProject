@@ -3,7 +3,7 @@ export type CallType = "cold_call" | "cualificacion" | "videollamada";
 export type Outcome = "ganada" | "en_avance" | "perdida" | "seguimiento";
 export type Quality = "bien" | "regular" | "mal";
 export type ProspectTemp = "caliente" | "tibio" | "frio";
-export type RubricKey = "apertura" | "diagnostico" | "objeciones" | "cierre";
+export type RubricKey = "apertura" | "diagnostico" | "presentacion" | "objeciones" | "cierre";
 export type Role = "admin" | "manager" | "comercial";
 
 export interface Rep {
@@ -170,7 +170,8 @@ export interface Session {
   durationSec?: number;
   status: "analizada" | "sin_analisis" | "procesando";
   score: number;
-  subScores: Record<RubricKey, number>; // sobre 25
+  /** Sobre 25. Las llamadas antiguas pueden no tener «presentacion». */
+  subScores: Partial<Record<RubricKey, number>>;
   outcome: Outcome;
   outcomeSource: "ia" | "manual";
   prospectQuality: ProspectTemp;

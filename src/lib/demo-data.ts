@@ -206,10 +206,11 @@ export function generateDemoData(anchor: Date, rubrics: Rubrics = DEFAULT_RUBRIC
     const subScores = {
       apertura: Math.round(Math.min(25, Math.max(6, 25 * (base + (r() - 0.4) * 0.3)))),
       diagnostico: Math.round(Math.min(25, Math.max(6, 25 * (base + (r() - 0.45) * 0.3)))),
+      presentacion: Math.round(Math.min(25, Math.max(6, 25 * (base + (r() - 0.45) * 0.3)))),
       objeciones: Math.round(Math.min(25, Math.max(5, 25 * (base + (r() - 0.55) * 0.3)))),
       cierre: Math.round(Math.min(25, Math.max(5, 25 * (base + (r() - 0.5) * 0.3)))),
     } as Record<RubricKey, number>;
-    const score = Math.round(rubrics[callType].reduce((acc, c) => acc + (subScores[c.key] / 25) * c.weight, 0));
+    const score = recomputeScore({ callType, subScores }, rubrics);
 
     const roll = r();
     const outcome: Outcome =
@@ -308,8 +309,12 @@ export function generateDemoData(anchor: Date, rubrics: Rubrics = DEFAULT_RUBRIC
   return { sessions, notifications };
 }
 
-export function recomputeScore(s: Session, rubrics: Rubrics) {
-  return Math.round(rubrics[s.callType].reduce((acc, c) => acc + (s.subScores[c.key] / 25) * c.weight, 0));
+/** Puntuación global según los pesos de los criterios. Si una llamada antigua no tiene un criterio, se reparte su peso entre los demás. */
+export function recomputeScore(s: Pick<Session, "callType" | "subScores">, rubrics: Rubrics) {
+  const cats = rubrics[s.callType].filter((c) => typeof s.subScores[c.key] === "number");
+  const total = cats.reduce((a, c) => a + c.weight, 0);
+  if (!total) return 0;
+  return Math.round(cats.reduce((acc, c) => acc + (s.subScores[c.key]! / 25) * c.weight, 0) * (100 / total));
 }
 
 /**

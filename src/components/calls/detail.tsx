@@ -228,10 +228,20 @@ export function CallDetail({ session, onBack, initialTab = "resumen" }: { sessio
               )}
 
               <Card className="p-5">
-                <h3 className="mb-4 text-sm font-semibold text-text">Puntuaciones</h3>
+                <h3 className="text-sm font-semibold text-text">Puntuaciones</h3>
+                <p className="mb-4 text-xs text-muted">Según tus criterios de {callTypeLabel(session.callType)}: cada criterio aporta su peso a la nota global.</p>
                 <div className="space-y-4">
                   {rubric.map((c) => {
                     const v = session.subScores[c.key];
+                    if (typeof v !== "number")
+                      return (
+                        <div key={c.key} className="flex justify-between text-sm">
+                          <span className="text-text">
+                            {c.name} <span className="text-[11px] text-faint">· peso {c.weight}%</span>
+                          </span>
+                          <span className="text-xs text-faint">Sin evaluar · pulsa «Reanalizar»</span>
+                        </div>
+                      );
                     return (
                       <div key={c.key}>
                         <div className="flex justify-between text-sm">

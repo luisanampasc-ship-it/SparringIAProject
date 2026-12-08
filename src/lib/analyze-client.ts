@@ -73,7 +73,7 @@ export function pendingSession(opts: { id: string; type: Session["type"]; callTy
     durationMin: opts.durationMin,
     status: "procesando",
     score: 0,
-    subScores: { apertura: 0, diagnostico: 0, objeciones: 0, cierre: 0 },
+    subScores: { apertura: 0, diagnostico: 0, presentacion: 0, objeciones: 0, cierre: 0 },
     outcome: "seguimiento",
     outcomeSource: "ia",
     prospectQuality: "tibio",

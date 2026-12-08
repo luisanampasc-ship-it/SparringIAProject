@@ -18,11 +18,11 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 const Line = z.object({ t: z.number().min(0).max(36000), end: z.number().min(0).max(36000).optional(), speaker: z.enum(["rep", "prospect"]), text: z.string().max(4000), tone: z.string().max(60).optional() });
-const Rubric = z.object({ key: z.enum(["apertura", "diagnostico", "objeciones", "cierre"]), name: z.string().max(80), description: z.string().max(400), weight: z.number() });
+const Rubric = z.object({ key: z.enum(["apertura", "diagnostico", "presentacion", "objeciones", "cierre"]), name: z.string().max(80), description: z.string().max(400), weight: z.number() });
 const Body = z.object({
   transcript: z.array(Line).min(1).max(1500),
   callType: z.enum(["cold_call", "cualificacion", "videollamada"]),
-  rubric: z.array(Rubric).length(4),
+  rubric: z.array(Rubric).min(1).max(8),
   repName: z.string().max(120),
   prospectName: z.string().max(200),
   durationSec: z.number().max(36000).optional(),
@@ -34,7 +34,7 @@ const Body = z.object({
 
 const Q = z.enum(["bien", "regular", "mal"]);
 const Result = z.object({
-  subScores: z.object({ apertura: z.number().int().min(0).max(25), diagnostico: z.number().int().min(0).max(25), objeciones: z.number().int().min(0).max(25), cierre: z.number().int().min(0).max(25) }),
+  subScores: z.object({ apertura: z.number().int().min(0).max(25), diagnostico: z.number().int().min(0).max(25), presentacion: z.number().int().min(0).max(25), objeciones: z.number().int().min(0).max(25), cierre: z.number().int().min(0).max(25) }),
   outcome: z.enum(["ganada", "en_avance", "perdida", "seguimiento"]),
   prospectQuality: z.enum(["caliente", "tibio", "frio"]),
   objections: z

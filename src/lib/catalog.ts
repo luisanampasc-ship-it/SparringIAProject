@@ -1,4 +1,4 @@
-import type { CallType, Integration, Persona, Rep, Rubrics } from "./types";
+import type { CallType, Integration, Persona, Rep, RubricKey, Rubrics } from "./types";
 
 export const CALL_TYPES: { id: CallType; label: string; short: string }[] = [
   { id: "cold_call", label: "Llamada en frío", short: "Cold call" },
@@ -87,30 +87,47 @@ export const SKILLS: SkillDef[] = [
 
 export const skillDescription = (name: string) => SKILLS.find((s) => s.name === name)?.description ?? "";
 
+/** Orden de los criterios de evaluación. */
+export const RUBRIC_KEYS: RubricKey[] = ["apertura", "diagnostico", "presentacion", "objeciones", "cierre"];
+
 export const DEFAULT_RUBRICS: Rubrics = {
   cold_call: [
-    { key: "apertura", name: "Apertura", description: "Saludo y gancho inicial. Captar la atención en los primeros diez segundos.", weight: 40 },
-    { key: "diagnostico", name: "Presentación", description: "Explicar la propuesta de valor en pocas frases y conectarla con el problema del prospecto.", weight: 25 },
-    { key: "objeciones", name: "Manejo de objeciones", description: "Responder a dudas, rechazo inicial y objeciones de precio o tiempo.", weight: 25 },
-    { key: "cierre", name: "Cierre y siguientes pasos", description: "Terminar con un compromiso claro: venta, reunión o próximo paso.", weight: 10 },
+    { key: "apertura", name: "Apertura", description: "Saludo y gancho inicial. Captar la atención en los primeros diez segundos.", weight: 20 },
+    { key: "diagnostico", name: "Diagnóstico", description: "Preguntar por la situación actual, el problema y si encaja antes de presentar.", weight: 20 },
+    { key: "presentacion", name: "Presentación", description: "Explicar la propuesta de valor en pocas frases y conectarla con el problema del prospecto.", weight: 20 },
+    { key: "objeciones", name: "Manejo de objeciones", description: "Responder a dudas, rechazo inicial y objeciones de precio o tiempo.", weight: 20 },
+    { key: "cierre", name: "Cierre y siguientes pasos", description: "Terminar con un compromiso claro: venta, reunión o próximo paso.", weight: 20 },
   ],
   cualificacion: [
-    { key: "apertura", name: "Apertura", description: "Saludo, contexto de por qué dejó sus datos y marco de la llamada.", weight: 15 },
-    { key: "diagnostico", name: "Diagnóstico", description: "Descubrir situación actual, dolores, quién decide y urgencia.", weight: 35 },
-    { key: "objeciones", name: "Manejo de objeciones", description: "Responder a dudas, objeciones de precio y resistencia del prospecto.", weight: 25 },
-    { key: "cierre", name: "Cierre y siguientes pasos", description: "Agendar la videollamada de cierre con fecha y asistentes confirmados.", weight: 25 },
+    { key: "apertura", name: "Apertura", description: "Saludo, contexto de por qué dejó sus datos y marco de la llamada.", weight: 20 },
+    { key: "diagnostico", name: "Diagnóstico", description: "Descubrir situación actual, dolores, quién decide y urgencia.", weight: 20 },
+    { key: "presentacion", name: "Presentación", description: "Presentar la solución conectándola con lo que el prospecto contó.", weight: 20 },
+    { key: "objeciones", name: "Manejo de objeciones", description: "Responder a dudas, objeciones de precio y resistencia del prospecto.", weight: 20 },
+    { key: "cierre", name: "Cierre y siguientes pasos", description: "Agendar la videollamada de cierre con fecha y asistentes confirmados.", weight: 20 },
   ],
   videollamada: [
-    { key: "apertura", name: "Apertura", description: "Romper el hielo y acordar la agenda de la reunión.", weight: 10 },
-    { key: "diagnostico", name: "Diagnóstico", description: "Profundizar en dolores, situación actual, decisor y urgencia antes del pitch.", weight: 30 },
-    { key: "objeciones", name: "Manejo de objeciones", description: "Aislar la objeción real y responder con argumentos y pruebas.", weight: 25 },
-    { key: "cierre", name: "Cierre y siguientes pasos", description: "Pedir la venta en la misma llamada o acordar un compromiso firme.", weight: 35 },
+    { key: "apertura", name: "Apertura", description: "Romper el hielo y acordar la agenda de la reunión.", weight: 20 },
+    { key: "diagnostico", name: "Diagnóstico", description: "Profundizar en dolores, situación actual, decisor y urgencia antes del pitch.", weight: 20 },
+    { key: "presentacion", name: "Presentación", description: "Mostrar la solución y su valor usando los dolores y datos del diagnóstico.", weight: 20 },
+    { key: "objeciones", name: "Manejo de objeciones", description: "Aislar la objeción real y responder con argumentos y pruebas.", weight: 20 },
+    { key: "cierre", name: "Cierre y siguientes pasos", description: "Pedir la venta en la misma llamada o acordar un compromiso firme.", weight: 20 },
   ],
 };
+
+/** Criterios guardados con el formato anterior (sin «Presentación» separada): se pasan a los 5 criterios por defecto. */
+export function normalizeRubrics(r: Partial<Rubrics> | null | undefined): Rubrics {
+  const out = { ...DEFAULT_RUBRICS };
+  for (const t of Object.keys(DEFAULT_RUBRICS) as (keyof Rubrics)[]) {
+    const cats = r?.[t];
+    if (cats && RUBRIC_KEYS.every((k) => cats.some((c) => c.key === k)) && cats.length === RUBRIC_KEYS.length) out[t] = cats;
+  }
+  return out;
+}
 
 export const RUBRIC_COLORS: Record<string, string> = {
   apertura: "var(--accent)",
   diagnostico: "var(--brand)",
+  presentacion: "var(--cyan)",
   objeciones: "var(--info)",
   cierre: "var(--warn)",
 };

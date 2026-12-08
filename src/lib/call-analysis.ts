@@ -150,6 +150,8 @@ export function analyzeTranscriptRules(transcript: TranscriptLine[], ctx: CallCo
   const subScores: Record<RubricKey, number> = {
     apertura: clamp(7 + (greet ? 5 : 0) + (intro ? 6 : 0) + (agendaLine ? 7 : 0)),
     diagnostico: clamp(4 + qBefore.length * 3 + openQs.length + (painLine ? 3 : 0) + (deepAfterPain ? 3 : 0) + (quantQ ? 2 : 0) + (moneyQ ? 2 : 0) - (talkRatio > 70 ? 4 : 0)),
+    // Presentación: propuesta de valor clara y conectada con lo que contó el cliente (después de diagnosticar).
+    presentacion: clamp(pitchLine ? 10 + (pitchLine.text.split(/\s+/).length <= 60 ? 4 : 0) + (qBefore.length >= 2 ? 5 : 0) + (painLine && pitchAt > painLine.i ? 6 : 0) : 5),
     objeciones: objections.length ? clamp(objections.reduce((a, o) => a + qualityPts[o.quality], 0) / objections.length) : 17,
     cierre: clamp((closeLine ? 13 : 5) + ({ ganada: 10, en_avance: 7, seguimiento: 2, perdida: 0 } as const)[outcome]),
   };
