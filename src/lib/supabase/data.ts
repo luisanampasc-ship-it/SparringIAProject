@@ -48,6 +48,9 @@ export interface OrgData {
   rubrics: Rubrics | null;
   integrations: Record<string, boolean>;
   notifications: AppNotification[];
+  /** "prueba": 30 min en total; "equipo": minutos al mes. Sin el script 0006, "equipo" con 300 min. */
+  plan: "prueba" | "equipo";
+  planMinutes: number;
 }
 
 /** Error de configuración que se muestra a la persona usuaria en lugar de la app. */
@@ -139,6 +142,8 @@ export async function loadOrgData(sb: SupabaseClient): Promise<OrgData | null> {
     myOffer: org.data.offer_product ? { company: org.data.offer_company, product: org.data.offer_product, ...((org.data.offer_details as Partial<MyOffer> | undefined) ?? {}) } : null,
     rubrics: (org.data.rubrics as Rubrics | null) ?? null,
     integrations: (org.data.integrations as Record<string, boolean> | undefined) ?? {},
+    plan: org.data.plan === "prueba" ? "prueba" : "equipo",
+    planMinutes: typeof org.data.plan_minutes === "number" ? org.data.plan_minutes : 300,
     notifications: notifications.error
       ? []
       : (notifications.data ?? []).map((n) => ({ id: n.id, title: n.title, body: n.body, sessionId: n.session_id ?? undefined, date: new Date(n.created_at), archived: n.archived })),

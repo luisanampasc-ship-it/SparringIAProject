@@ -14,7 +14,7 @@ import { minutesUsedThisMonth } from "@/lib/insights";
 import type { Persona } from "@/lib/types";
 
 function SimuladorInner() {
-  const { personas, removePersona, addPersona, toast, sessions, minuteLimits } = useApp();
+  const { personas, removePersona, addPersona, toast, sessions, minuteLimits, credits, plan, planMinutes } = useApp();
   const limit = minuteLimits[CURRENT_USER.id] ?? 0;
   const used = minutesUsedThisMonth(sessions, CURRENT_USER.id);
   const params = useSearchParams();
@@ -59,6 +59,11 @@ function SimuladorInner() {
             Tus minutos de simulador este mes: <b className="text-text">{used}</b> de <b className="text-text">{limit} min</b>
             {used >= limit && <span className="ml-2 font-semibold text-bad">· Límite alcanzado: pide a tu manager que lo amplíe en Equipo</span>}
           </p>
+          {plan === "prueba" && (
+            <p className="mt-0.5 text-xs text-muted">
+              Prueba gratuita: te quedan <b className={credits > 0 ? "text-text" : "text-bad"}>{credits} de {planMinutes} min</b> para el simulador y el análisis de llamadas.
+            </p>
+          )}
           <ProgressBar value={used} max={Math.max(1, limit)} tone={used >= limit ? "bad" : used / Math.max(1, limit) > 0.8 ? "warn" : "primary"} className="mt-1.5" />
         </div>
       </Card>

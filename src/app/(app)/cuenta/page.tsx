@@ -12,7 +12,7 @@ const inputRow = "h-9 w-full rounded-lg border border-border bg-surface px-3 tex
 const input = "mt-1 h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text outline-none focus:ring-2 focus:ring-primary/30";
 
 export default function CuentaPage() {
-  const { credits, planMinutes, creditsRenewal, sessions, toast, myOffer, setMyOffer, account, prefs: savedPrefs, saveProfile, renameOrg } = useApp();
+  const { credits, planMinutes, plan, creditsRenewal, sessions, toast, myOffer, setMyOffer, account, prefs: savedPrefs, saveProfile, renameOrg } = useApp();
   const canEditOrg = !account || account.role === "admin" || account.role === "manager";
   const [offer, setOffer] = useState(myOffer);
   // Catálogo; si venía de la versión anterior (un solo precio), se convierte en el primer producto.
@@ -54,8 +54,10 @@ export default function CuentaPage() {
               </div>
             </label>
             <div className="rounded-lg border border-primary/30 bg-primary-soft/40 p-4">
-              <p className="text-sm font-semibold text-text">Plan Equipo</p>
-              <p className="text-xs text-muted">{planMinutes} minutos al mes (simulador y análisis) · hasta 10 miembros</p>
+              <p className="text-sm font-semibold text-text">{plan === "prueba" ? "Prueba gratuita" : "Plan Equipo"}</p>
+              <p className="text-xs text-muted">
+                {plan === "prueba" ? `${planMinutes} minutos en total para probar el simulador y el análisis de llamadas` : `${planMinutes} minutos al mes (simulador y análisis) · hasta 10 miembros`}
+              </p>
             </div>
             <div>
               <div className="flex justify-between text-xs">
@@ -63,7 +65,9 @@ export default function CuentaPage() {
                 <span className="font-semibold text-text">{credits} / {planMinutes} min</span>
               </div>
               <ProgressBar value={credits} max={planMinutes} tone="primary" className="mt-1.5" />
-              <p className="mt-1 text-[11px] text-faint">Se renuevan {creditsRenewal.replace(" de cada mes", "")} de cada mes.</p>
+              <p className="mt-1 text-[11px] text-faint">
+                {plan === "prueba" ? "Los minutos de prueba no se renuevan. Cuando se acaben, escríbenos para activar el plan Equipo." : `Se renuevan ${creditsRenewal.replace(" de cada mes", "")} de cada mes.`}
+              </p>
             </div>
             <Button onClick={() => toast("Conecta Stripe para habilitar compras (ver README)")}>Comprar más minutos</Button>
           </div>
