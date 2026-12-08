@@ -78,7 +78,7 @@ export function CallDetail({ session, onBack, initialTab = "resumen" }: { sessio
       // Sin audio que medir, se conserva el tono ya medido (p. ej. en directo en el simulador).
       const measuredAngry = transcript.filter((l) => l.speaker === "rep" && l.tone && toneKind(l.tone) === "bad").map((l) => ({ text: l.text, tone: l.tone! }));
       const { analysis } = voice ? withVoice(r, voice.tone, voice.angry) : withVoice(r, session.analysis?.tone, measuredAngry);
-      updateSession(session.id, { ...r, analysis, transcript, durationSec, status: "analizada", versions: session.versions + 1 });
+      updateSession(session.id, { ...r, analysisNote: r.analysisNote, analysis, transcript, durationSec, status: "analizada", versions: session.versions + 1 });
       toast("Nueva versión del análisis lista");
     } catch (e) {
       updateSession(session.id, { status: before === "procesando" ? "sin_analisis" : before });
@@ -184,7 +184,10 @@ export function CallDetail({ session, onBack, initialTab = "resumen" }: { sessio
           {session.analysisSource === "reglas" && (
             <p className="mt-4 flex items-start gap-2 rounded-lg bg-surface-2 p-3 text-xs text-muted">
               <Info className="mt-0.5 size-3.5 shrink-0" />
-              Análisis básico: se calcula con lo que se dijo en la transcripción (preguntas, objeciones, cierre). Para un análisis completo con IA, configura la clave de Claude (ANTHROPIC_API_KEY) y pulsa «Reanalizar».
+              <span>
+                Análisis básico: se calcula con lo que se dijo en la transcripción (preguntas, objeciones, cierre), sin IA.{" "}
+                {session.analysisNote ? <>Motivo: <strong className="text-text">{session.analysisNote}</strong> Pulsa «Reanalizar» cuando esté resuelto.</> : "Para un análisis completo con IA, configura la clave de Claude (ANTHROPIC_API_KEY) y pulsa «Reanalizar»."}
+              </span>
             </p>
           )}
           <Tabs

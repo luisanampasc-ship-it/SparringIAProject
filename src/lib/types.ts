@@ -180,6 +180,8 @@ export interface Session {
   analysis: Analysis | null;
   /** De dónde sale la evaluación: "ia" (Claude) o "reglas" (análisis básico sobre la transcripción real). */
   analysisSource?: "ia" | "reglas";
+  /** Por qué no se usó Claude (sin clave, error de la API, tiempo agotado…). */
+  analysisNote?: string;
   transcript: TranscriptLine[];
   versions: number;
   hasAudio: boolean;

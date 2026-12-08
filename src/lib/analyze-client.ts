@@ -38,7 +38,7 @@ function offerText(offer?: MyOffer | null) {
 
 /** Evalúa la transcripción con Claude (si está configurado) o con el análisis básico; nunca con datos de ejemplo. */
 export async function analyzeCall(opts: { transcript: TranscriptLine[]; callType: CallType; rubrics: Rubrics; repName: string; prospectName: string; durationSec?: number; offer?: MyOffer | null; voiceSummary?: string }): Promise<CallResult> {
-  const local = () => analyzeTranscriptRules(opts.transcript, opts);
+  const local = (analysisNote: string): CallResult => ({ ...analyzeTranscriptRules(opts.transcript, opts), analysisNote });
   try {
     const res = await fetch("/api/calls/analyze", {
       method: "POST",
@@ -54,10 +54,10 @@ export async function analyzeCall(opts: { transcript: TranscriptLine[]; callType
         voiceSummary: opts.voiceSummary,
       }),
     });
-    if (!res.ok) return local();
+    if (!res.ok) return local(res.status === 504 ? "El análisis con Claude superó el tiempo máximo del servidor (5 min)." : `El servidor de análisis respondió con error ${res.status}.`);
     return (await res.json()) as CallResult;
   } catch {
-    return local();
+    return local("No se pudo contactar con el servidor de análisis.");
   }
 }
 

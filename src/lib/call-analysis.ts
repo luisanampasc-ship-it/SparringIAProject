@@ -13,6 +13,8 @@ import { toneOf } from "./voice-tone";
 export type CallResult = Pick<Session, "score" | "subScores" | "outcome" | "prospectQuality" | "objections" | "skills" | "moments" | "analysis"> & {
   /** "ia": Claude; "reglas": análisis básico sobre la transcripción. */
   analysisSource: "ia" | "reglas";
+  /** Si es "reglas": motivo por el que no se usó Claude. */
+  analysisNote?: string;
 };
 
 export interface CallContext {
