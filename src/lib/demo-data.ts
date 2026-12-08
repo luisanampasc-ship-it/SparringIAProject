@@ -25,7 +25,7 @@ const REAL_PROSPECTS = [
 const PRODUCT = "programa de formación en ventas consultivas";
 
 const QUOTES_BY_CATEGORY: Record<string, string[]> = {
-  "Dinero / Capacidad de inversión": ["¿Y de cuánto estamos hablando?", "Son 4.000 euros… no sé si me lo puedo permitir ahora.", "¿Cuánto costaba el año pasado?"],
+  "Dinero / Capacidad de inversión": ["¿Y de cuánto estamos hablando?", "Son 4,000 soles… no sé si me lo puedo permitir ahora.", "¿Cuánto costaba el año pasado?"],
   "Tiempo / No es el momento": ["Ahora mismo estamos a tope, quizá después del verano.", "No tengo tiempo ni para respirar."],
   "Confianza / Credibilidad": ["¿Y cómo sé que esto funciona de verdad?", "Ya contraté algo parecido y no sirvió."],
   "Autoridad / Decisión compartida": ["Lo tengo que consultar con mi socio.", "Esto lo decide dirección, no yo."],
@@ -135,7 +135,7 @@ function buildAnalysis(
   const typeLabel = s.callType === "cold_call" ? "Llamada en frío" : s.callType === "cualificacion" ? "Llamada de cualificación" : "Videollamada de cierre";
   const outcomeLabel = { ganada: "GANADA", en_avance: "EN AVANCE", perdida: "PERDIDA", seguimiento: "SEGUIMIENTO" }[s.outcome];
   return {
-    context: `${typeLabel} entre ${s.repName} y ${s.prospect} para presentar el ${PRODUCT}, con un ticket aproximado de 4.000 €. Resultado: ${outcomeLabel}.`,
+    context: `${typeLabel} entre ${s.repName} y ${s.prospect} para presentar el ${PRODUCT}, con un ticket aproximado de S/ 4,000. Resultado: ${outcomeLabel}.`,
     strengths: `${rep} abrió con un marco claro ("unos minutos para entender tu situación, luego te enseño cómo trabajamos") y conectó con la motivación principal del prospecto: crecer sin trabajar más horas. El tono fue cercano y seguro durante toda la conversación.`,
     clientResponse: `${s.prospect} mostró interés real por mejorar sus resultados ("siento que he tocado techo"), pero expresó dudas sobre la inversión y sobre si tendría tiempo para aprovechar el programa.`,
     overall: s.score >= 70
@@ -152,7 +152,7 @@ function buildAnalysis(
       },
       {
         skill: s.weakSkill,
-        quote: "Son 4.000 euros… no sé si me lo puedo permitir ahora.",
+        quote: "Son 4,000 soles… no sé si me lo puedo permitir ahora.",
         impact: "Sin conocer antes la capacidad de inversión, el precio llegó sin ancla y la conversación giró hacia el coste en lugar del valor.",
       },
     ],
@@ -169,7 +169,7 @@ function buildAnalysis(
     mainFailure: "La objeción de dinero apareció después del precio porque no se cualificó la capacidad de inversión durante el diagnóstico.",
     levers: [
       "Preguntar por presupuesto y prioridades antes de presentar la solución.",
-      "Cuantificar el dolor en euros para que el precio parezca pequeño en comparación.",
+      "Cuantificar el dolor en soles para que el precio parezca pequeño en comparación.",
       "Guardar silencio después de decir el precio.",
       "Ofrecer dos opciones de pago en lugar de una sola cifra.",
     ],
@@ -252,7 +252,7 @@ export function generateDemoData(anchor: Date, rubrics: Rubrics = DEFAULT_RUBRIC
       },
       {
         kind: "fuerte", level: "Alta", skill: "Silencio post-precio", title: "Silencio post-precio",
-        repQuote: "El precio sería de 3.990 euros.",
+        repQuote: "El precio sería de S/ 3,990.",
         explanation: "Dijo el precio con seguridad y dejó que el prospecto hablara primero.",
         suggestion: "Repite este patrón: precio con confianza y silencio absoluto hasta que el prospecto reaccione.",
         t: 520,

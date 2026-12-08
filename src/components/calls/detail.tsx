@@ -11,8 +11,8 @@ import { CALL_TYPES, callTypeLabel, OUTCOMES, REPS, skillDescription } from "@/l
 import type { CallType, Outcome, Session } from "@/lib/types";
 import { cn, formatLongDate, formatTime, scoreTone, toneSoft, toneText } from "@/lib/utils";
 import { toneKind } from "@/lib/voice-tone";
-import { AnalyzeError, analyzeCall, transcribeRecording } from "@/lib/analyze-client";
-import { tagTranscriptTones } from "@/lib/call-analysis";
+import { AnalyzeError, analyzeCall, downloadRecording, measureVoiceSafe, transcribeRecording } from "@/lib/analyze-client";
+import { tagTranscriptTones, withVoice } from "@/lib/call-analysis";
 import { downloadSessionPdf, type PdfKind } from "./pdf-report";
 import { WaveformPlayer, type PlayerHandle } from "./player";
 
@@ -70,10 +70,14 @@ export function CallDetail({ session, onBack, initialTab = "resumen" }: { sessio
         transcript = tagTranscriptTones(res.transcript);
         durationSec = res.durationSec;
       }
+      // Llamadas reales con grabación: se mide el tono de voz en el audio (el simulador ya lo midió en directo).
+      const voice = session.type === "real" && session.audioPath ? await measureVoiceSafe(await downloadRecording(session.audioPath).catch(() => null), transcript) : null;
+      if (voice) transcript = voice.transcript;
       const repName = REPS.find((r) => r.id === session.repId)?.name ?? "El comercial";
-      const r = await analyzeCall({ transcript, callType: session.callType, rubrics, repName, prospectName: session.prospectName, durationSec, offer: myOffer });
-      // El tono medido en directo (simulador) se conserva.
-      const analysis = r.analysis ? { ...r.analysis, tone: session.analysis?.tone } : null;
+      const r = await analyzeCall({ transcript, callType: session.callType, rubrics, repName, prospectName: session.prospectName, durationSec, offer: myOffer, voiceSummary: voice?.summary });
+      // Sin audio que medir, se conserva el tono ya medido (p. ej. en directo en el simulador).
+      const measuredAngry = transcript.filter((l) => l.speaker === "rep" && l.tone && toneKind(l.tone) === "bad").map((l) => ({ text: l.text, tone: l.tone! }));
+      const { analysis } = voice ? withVoice(r, voice.tone, voice.angry) : withVoice(r, session.analysis?.tone, measuredAngry);
       updateSession(session.id, { ...r, analysis, transcript, durationSec, status: "analizada", versions: session.versions + 1 });
       toast("Nueva versión del análisis lista");
     } catch (e) {

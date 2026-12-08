@@ -118,7 +118,7 @@ export const CALL_STRATEGIES: { callType: CallType; title: string; goal: string;
     steps: [
       { title: "Recapitular", text: "Resume lo que te contó para confirmar que lo entendiste.", example: "En la última llamada me dijiste que tu equipo pierde un 30% de las oportunidades en la objeción de precio, ¿sigue siendo así?" },
       { title: "Pitch a medida", text: "Cada beneficio se conecta con un dolor detectado.", example: "Como me dijiste que el problema es el precio, te enseño cómo practican esa objeción cada día…" },
-      { title: "Precio y silencio", text: "Di el precio con seguridad y calla.", example: "La inversión es de 3.990 €. (silencio)" },
+      { title: "Precio y silencio", text: "Di el precio con seguridad y calla.", example: "La inversión es de S/ 3,990. (silencio)" },
       { title: "Cierre", text: "Pide la decisión con dos opciones.", example: "¿Prefieres empezar con el pago único o en tres cuotas?" },
     ],
   },

@@ -17,14 +17,16 @@ export const maxDuration = 60;
 type Word = { text: string; start?: number; end?: number; type: string; speakerId?: string };
 
 /** Agrupa las palabras en intervenciones por hablante. */
-function toTurns(words: Word[]): { speaker: string; t: number; text: string }[] {
-  const turns: { speaker: string; t: number; text: string }[] = [];
+function toTurns(words: Word[]): { speaker: string; t: number; end: number; text: string }[] {
+  const turns: { speaker: string; t: number; end: number; text: string }[] = [];
   for (const w of words) {
     if (w.type === "audio_event") continue;
     const speaker = w.speakerId ?? "speaker_0";
     const last = turns.at(-1);
-    if (last && last.speaker === speaker) last.text += w.text;
-    else if (w.type === "word") turns.push({ speaker, t: Math.floor(w.start ?? 0), text: w.text });
+    if (last && last.speaker === speaker) {
+      last.text += w.text;
+      if (w.type === "word" && w.end) last.end = w.end;
+    } else if (w.type === "word") turns.push({ speaker, t: Math.floor(w.start ?? 0), end: w.end ?? w.start ?? 0, text: w.text });
     else if (last) last.text += w.text;
   }
   return turns.map((t) => ({ ...t, text: t.text.replace(/\s+/g, " ").trim() })).filter((t) => t.text);
@@ -71,7 +73,7 @@ export async function POST(req: Request) {
     const turns = toTurns(res.words as Word[]);
     if (!turns.length) return Response.json({ error: "No se detectó voz en el audio." }, { status: 422 });
     const rep = repSpeaker(turns);
-    const transcript: TranscriptLine[] = turns.map((t) => ({ t: t.t, speaker: t.speaker === rep ? "rep" : "prospect", text: t.text }));
+    const transcript: TranscriptLine[] = turns.map((t) => ({ t: t.t, end: Math.round(t.end * 10) / 10, speaker: t.speaker === rep ? "rep" : "prospect", text: t.text }));
     const lastEnd = (res.words as Word[]).reduce((m, w) => Math.max(m, w.end ?? 0), 0);
     return Response.json({ transcript, durationSec: Math.round(res.audioDurationSecs ?? lastEnd), rolesFromAudio: rep === "agent" });
   } catch (e) {

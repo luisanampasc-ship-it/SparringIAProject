@@ -67,7 +67,7 @@ export async function POST(req: Request) {
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "low", format: betaZodOutputFormat(Generated) },
-      system: "Creas prospectos ficticios para practicar ventas en español de Perú. Nunca uses nombres de personas reales. Situaciones concretas y creíbles, conectadas con lo que se vende.",
+      system: "Creas prospectos ficticios para practicar ventas en español de Perú. Nunca uses nombres de personas reales. Situaciones concretas y creíbles, conectadas con lo que se vende. Si mencionas dinero (presupuestos, precios, pérdidas), usa soles peruanos (S/).",
       messages: [{ role: "user", content: `${ask}${b.gender ? ` Género: ${b.gender}.` : ""} Variación: ${seed.slice(0, 8)}.` }],
     });
     const g = response.stop_reason !== "refusal" ? response.parsed_output : null;

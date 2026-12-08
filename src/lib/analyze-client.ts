@@ -1,5 +1,8 @@
 "use client";
 
+import { getSupabase } from "@/lib/supabase/client";
+import { measureRecordingVoice, type VoiceMeasures } from "@/lib/recording-voice";
+
 import { analyzeTranscriptRules, displayProspect, type CallResult } from "./call-analysis";
 import type { CallType, MyOffer, Rubrics, Session, TranscriptLine } from "./types";
 
@@ -34,7 +37,7 @@ function offerText(offer?: MyOffer | null) {
 }
 
 /** Evalúa la transcripción con Claude (si está configurado) o con el análisis básico; nunca con datos de ejemplo. */
-export async function analyzeCall(opts: { transcript: TranscriptLine[]; callType: CallType; rubrics: Rubrics; repName: string; prospectName: string; durationSec?: number; offer?: MyOffer | null }): Promise<CallResult> {
+export async function analyzeCall(opts: { transcript: TranscriptLine[]; callType: CallType; rubrics: Rubrics; repName: string; prospectName: string; durationSec?: number; offer?: MyOffer | null; voiceSummary?: string }): Promise<CallResult> {
   const local = () => analyzeTranscriptRules(opts.transcript, opts);
   try {
     const res = await fetch("/api/calls/analyze", {
@@ -48,6 +51,7 @@ export async function analyzeCall(opts: { transcript: TranscriptLine[]; callType
         prospectName: displayProspect(opts.prospectName),
         durationSec: opts.durationSec,
         offer: offerText(opts.offer),
+        voiceSummary: opts.voiceSummary,
       }),
     });
     if (!res.ok) return local();
@@ -82,4 +86,22 @@ export function pendingSession(opts: { id: string; type: Session["type"]; callTy
     hasAudio: opts.hasAudio,
     audioUrl: opts.audioUrl,
   };
+}
+
+/** Descarga una grabación guardada en Supabase Storage (para medir la voz al reanalizar). */
+export async function downloadRecording(audioPath: string): Promise<Blob | null> {
+  const sb = getSupabase();
+  if (!sb) return null;
+  const { data, error } = await sb.storage.from("recordings").download(audioPath);
+  return error ? null : data;
+}
+
+/** Mide el tono de voz de la grabación; si el navegador no puede decodificarla, sigue sin tono. */
+export async function measureVoiceSafe(blob: Blob | null | undefined, transcript: TranscriptLine[]): Promise<VoiceMeasures | null> {
+  if (!blob) return null;
+  try {
+    return await measureRecordingVoice(blob, transcript);
+  } catch {
+    return null;
+  }
 }

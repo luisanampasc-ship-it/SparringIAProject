@@ -15,6 +15,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-08b",
+    date: "2026-12-08",
+    title: "Tu tono de voz también cuenta",
+    items: [
+      { title: "Tono de voz en llamadas subidas", text: "Al subir una grabación se analiza tu voz (seguridad, nervios, energía, pausas y enojo) en cada intervención, no solo las palabras. Lo verás en la transcripción y en los indicadores de tono." },
+      { title: "Evaluación con tu voz", text: "La puntuación de seguridad, cercanía y control emocional tiene en cuenta cómo sonaste. Si tu voz sonó enojada o tensa, aparece «Control emocional» como área de mejora." },
+      { title: "Montos en soles", text: "Los ejemplos y sugerencias con dinero se muestran en soles (S/)." },
+      { title: "Reanalizar mide la voz", text: "En llamadas subidas antes, pulsa «Reanalizar» para añadir el análisis de tu tono de voz." },
+    ],
+  },
+  {
     id: "2026-12-08a",
     date: "2026-12-08",
     title: "Análisis real de tus llamadas",

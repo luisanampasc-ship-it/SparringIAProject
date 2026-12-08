@@ -11,7 +11,7 @@ import { Badge, Button, Modal, Select } from "@/components/ui";
 import { CURRENT_USER } from "@/lib/catalog";
 import { minutesUsedThisMonth } from "@/lib/insights";
 import { analyzeCall, pendingSession } from "@/lib/analyze-client";
-import { analyzeTranscriptRules, type CallResult } from "@/lib/call-analysis";
+import { analyzeTranscriptRules, withVoice, type CallResult } from "@/lib/call-analysis";
 import type { CallType, Persona, TranscriptLine } from "@/lib/types";
 import type { SessionConfig, VoiceConversation } from "@elevenlabs/client";
 
@@ -708,19 +708,8 @@ export function CallScreen({ persona, config, onExit }: { persona: Persona; conf
             control: Math.max(0, Math.min(100, 85 - Math.abs(talkRatio - 45) - 10 * angry.length)),
           }
         : undefined;
-      // Enojo o tensión detectados en la voz: área de desarrollo.
-      const emotional = angry.length
-        ? {
-            skill: "Control emocional",
-            quote: angry[0].text.slice(0, 200),
-            impact: `Tu voz sonó ${angry.some((a) => /enojad/i.test(a.tone)) ? "enojada" : "tensa"} en ${angry.length} intervención${angry.length > 1 ? "es" : ""}. Con un cliente, subir el tono o mostrar impaciencia rompe la confianza: baja el ritmo, respira y responde con una pregunta.`,
-          }
-        : null;
       /** Añade a la evaluación lo medido en directo (tono y control emocional). */
-      const withMeasured = (r: CallResult): CallResult => ({
-        ...r,
-        analysis: r.analysis ? { ...r.analysis, tone, developmentAreas: emotional ? [emotional, ...r.analysis.developmentAreas] : r.analysis.developmentAreas } : null,
-      });
+      const withMeasured = (r: CallResult): CallResult => withVoice(r, tone, angry);
       // Evaluación inmediata sobre la transcripción real; si Claude está configurado, se sustituye en segundos.
       const quick = withMeasured(analyzeTranscriptRules(transcript, ctx));
       const base = {

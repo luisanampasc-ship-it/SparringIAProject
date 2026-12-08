@@ -93,6 +93,8 @@ export interface CatalogItem {
 
 export interface TranscriptLine {
   t: number; // segundos
+  /** Fin de la intervención en segundos (llamadas transcritas desde audio). */
+  end?: number;
   speaker: "rep" | "prospect";
   text: string;
   /** Tono detectado en la intervención (solo en llamadas grabadas en el simulador). */

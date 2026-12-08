@@ -5,8 +5,9 @@ import { useRef, useState } from "react";
 import { useApp } from "@/components/app-state";
 import { Badge, Button, Pills, Select } from "@/components/ui";
 import { CURRENT_USER, REPS } from "@/lib/catalog";
-import { AnalyzeError, analyzeCall, pendingSession, transcribeRecording } from "@/lib/analyze-client";
-import { parsePastedTranscript, pastedProspectName, tagTranscriptTones } from "@/lib/call-analysis";
+import { AnalyzeError, analyzeCall, measureVoiceSafe, pendingSession, transcribeRecording } from "@/lib/analyze-client";
+import { parsePastedTranscript, pastedProspectName, tagTranscriptTones, withVoice } from "@/lib/call-analysis";
+import type { VoiceMeasures } from "@/lib/recording-voice";
 import type { CallType, TranscriptLine } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -49,13 +50,16 @@ export function UploadPanel({ onCreated }: { onCreated: (id: string) => void }) 
   async function runPipeline(id: string, opts: { callType: CallType; file?: File; text?: string; name: string; minutes: number }) {
     let transcript: TranscriptLine[] = [];
     let durationSec: number | undefined;
+    let voice: VoiceMeasures | null = null;
     if (opts.file) {
       // Con Supabase, el audio se guarda en Storage (para escucharlo después) y se transcribe desde allí.
       const path = await uploadRecording(id, opts.file);
       if (path) updateSession(id, { audioPath: path });
       const res = await transcribeRecording(path ? { audioPath: path } : { file: opts.file });
-      transcript = res.transcript;
       durationSec = res.durationSec;
+      // Tono de voz medido en la propia grabación (tono, energía, pausas, enojo), no solo en el texto.
+      voice = await measureVoiceSafe(opts.file, res.transcript);
+      transcript = voice?.transcript ?? res.transcript;
     } else if (opts.text) {
       transcript = parsePastedTranscript(opts.text, REPS.find((r) => r.id === repId)?.name);
       if (transcript.length < 2) throw new AnalyzeError("No se reconocieron intervenciones. Usa el formato «Nombre: texto» en cada línea.");
@@ -67,7 +71,7 @@ export function UploadPanel({ onCreated }: { onCreated: (id: string) => void }) 
       }
     }
     const repName = REPS.find((r) => r.id === repId)?.name ?? "El comercial";
-    const result = await analyzeCall({ transcript, callType: opts.callType, rubrics, repName, prospectName: opts.name, durationSec, offer: myOffer });
+    const result = withVoice(await analyzeCall({ transcript, callType: opts.callType, rubrics, repName, prospectName: opts.name, durationSec, offer: myOffer, voiceSummary: voice?.summary }), voice?.tone, voice?.angry ?? []);
     const minutes = durationSec ? Math.max(1, Math.ceil(durationSec / 60)) : opts.minutes;
     updateSession(id, { ...result, transcript: tagTranscriptTones(transcript), status: "analizada", durationSec, durationMin: minutes });
     spendCredits(minutes);

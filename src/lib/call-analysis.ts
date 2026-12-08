@@ -260,3 +260,22 @@ export function parsePastedTranscript(text: string, repHint?: string): Transcrip
   }
   return out;
 }
+
+/** Área de desarrollo «Control emocional» cuando la voz sonó enojada o tensa. */
+export function emotionalArea(angry: { text: string; tone: string }[]) {
+  if (!angry.length) return null;
+  const n = angry.length;
+  return {
+    skill: "Control emocional",
+    quote: angry[0].text.slice(0, 200),
+    impact: `Tu voz sonó ${angry.some((a) => /enojad/i.test(a.tone)) ? "enojada" : "tensa"} en ${n} intervención${n > 1 ? "es" : ""}. Con un cliente, subir el tono o mostrar impaciencia rompe la confianza: baja el ritmo, respira y responde con una pregunta.`,
+  };
+}
+
+/** Añade a la evaluación lo medido en la voz: indicadores de tono y, si hubo enojo, «Control emocional». */
+export function withVoice<T extends { analysis: Analysis | null }>(r: T, tone: Analysis["tone"] | undefined, angry: { text: string; tone: string }[]): T {
+  if (!r.analysis) return r;
+  const area = emotionalArea(angry);
+  const others = r.analysis.developmentAreas.filter((d) => !area || d.skill !== area.skill);
+  return { ...r, analysis: { ...r.analysis, tone: tone ?? r.analysis.tone, developmentAreas: area ? [area, ...others] : others } };
+}

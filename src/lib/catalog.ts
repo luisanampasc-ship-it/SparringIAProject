@@ -71,7 +71,7 @@ export const SKILLS: SkillDef[] = [
   { name: "Marco de la llamada", description: "Acordar al inicio la agenda, la duración y el objetivo de la conversación para que el prospecto sepa qué esperar.", appliesTo: ["cualificacion", "videollamada"] },
   { name: "Cualificación de necesidades", description: "Entender la situación actual, el objetivo y qué impide alcanzarlo antes de presentar la solución.", appliesTo: ["cold_call", "cualificacion", "videollamada"] },
   { name: "Detección del dolor", description: "Identificar el problema concreto que le cuesta dinero, tiempo o tranquilidad al prospecto.", appliesTo: ["cold_call", "cualificacion", "videollamada"] },
-  { name: "Cuantificación del dolor", description: "Traducir el problema a cifras (horas, euros, clientes perdidos) para que el coste de no actuar sea evidente.", appliesTo: ["cualificacion", "videollamada"] },
+  { name: "Cuantificación del dolor", description: "Traducir el problema a cifras (horas, soles, clientes perdidos) para que el coste de no actuar sea evidente.", appliesTo: ["cualificacion", "videollamada"] },
   { name: "Cualificación de dinero", description: "Explorar presupuesto y capacidad de inversión antes del pitch para anclar el precio en el valor.", appliesTo: ["cualificacion", "videollamada"] },
   { name: "Sondeo profundo", description: "Hacer preguntas de segundo y tercer nivel (por qué, por qué ahora, qué pasa si no) en lugar de quedarse en la superficie.", appliesTo: ["cualificacion", "videollamada"] },
   { name: "Chequeo de interés", description: "Pedir al prospecto que valore del 1 al 10 su interés y explorar qué falta para subir esa nota.", appliesTo: ["cualificacion", "videollamada"] },
