@@ -22,6 +22,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       { title: "Tono de voz en llamadas subidas", text: "Al subir una grabación se analiza tu voz (seguridad, nervios, energía, pausas y enojo) en cada intervención, no solo las palabras. Lo verás en la transcripción y en los indicadores de tono." },
       { title: "Evaluación con tu voz", text: "La puntuación de seguridad, cercanía y control emocional tiene en cuenta cómo sonaste. Si tu voz sonó enojada o tensa, aparece «Control emocional» como área de mejora." },
       { title: "Montos en soles", text: "Los ejemplos y sugerencias con dinero se muestran en soles (S/)." },
+      { title: "Sabrás si se usó la IA", text: "Si una llamada se evaluó con el análisis básico, el aviso te dice el motivo (sin clave, sin saldo, tiempo agotado…)." },
       { title: "Reanalizar mide la voz", text: "En llamadas subidas antes, pulsa «Reanalizar» para añadir el análisis de tu tono de voz." },
     ],
   },

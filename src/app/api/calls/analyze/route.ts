@@ -85,7 +85,7 @@ const Result = z.object({
 });
 
 async function analyzeWithClaude(body: z.infer<typeof Body>): Promise<CallResult | null> {
-  const client = new Anthropic();
+  const client = new Anthropic({ timeout: 55_000, maxRetries: 0 });
   const transcript = body.transcript.map((l, i) => `[${i}] ${Math.floor(l.t / 60)}:${String(l.t % 60).padStart(2, "0")} ${l.speaker === "rep" ? "COMERCIAL" : "PROSPECTO"}${l.tone ? ` [tono: ${l.tone}]` : ""}: ${l.text}`).join("\n");
   const rubric = body.rubric.map((c) => `- ${c.key} «${c.name}» (peso ${c.weight}%): ${c.description}`).join("\n");
   const skills = SKILLS.filter((s) => s.appliesTo.includes(body.callType as CallType)).map((s) => `- ${s.name}: ${s.description}`).join("\n");
@@ -122,21 +122,37 @@ async function analyzeWithClaude(body: z.infer<typeof Body>): Promise<CallResult
   };
 }
 
+/** Motivo legible (sin datos sensibles) por el que falló la llamada a Claude. */
+function claudeErrorNote(e: unknown) {
+  if (e instanceof Anthropic.AuthenticationError) return "La clave de Claude no es válida o fue revocada (error 401). Crea una nueva en platform.claude.com y cámbiala en Vercel.";
+  if (e instanceof Anthropic.PermissionDeniedError) return "La clave de Claude no tiene permiso para este modelo (error 403).";
+  if (e instanceof Anthropic.RateLimitError) return "Claude está limitando las peticiones (error 429). Prueba de nuevo en un minuto.";
+  if (e instanceof Anthropic.APIConnectionTimeoutError) return "Claude tardó demasiado en responder. Prueba de nuevo.";
+  if (e instanceof Anthropic.APIError) {
+    if (/credit balance/i.test(e.message)) return "La cuenta de Claude no tiene saldo. Carga créditos en platform.claude.com → Billing.";
+    return `Claude devolvió un error (${e.status ?? "sin código"}).`;
+  }
+  return "Error inesperado al llamar a Claude.";
+}
+
 export async function POST(req: Request) {
   const auth = await requireUser();
   if (auth instanceof Response) return auth;
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Datos no válidos." }, { status: 400 });
   const body = parsed.data;
+  let analysisNote = "La clave de Claude (ANTHROPIC_API_KEY) no está configurada en este despliegue.";
   if (process.env.ANTHROPIC_API_KEY) {
     try {
       const result = await analyzeWithClaude(body);
       if (result) return Response.json(result);
+      analysisNote = "Claude no devolvió un análisis válido para esta llamada.";
     } catch (e) {
+      analysisNote = claudeErrorNote(e);
       if (e instanceof Anthropic.APIError) console.error(`Claude API ${e.status}: ${e.message}`);
       else console.error(e);
     }
   }
   const rubrics = { [body.callType]: body.rubric } as Rubrics;
-  return Response.json(analyzeTranscriptRules(body.transcript, { callType: body.callType, rubrics, repName: body.repName, prospectName: body.prospectName, durationSec: body.durationSec }));
+  return Response.json({ ...analyzeTranscriptRules(body.transcript, { callType: body.callType, rubrics, repName: body.repName, prospectName: body.prospectName, durationSec: body.durationSec }), analysisNote });
 }
