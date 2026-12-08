@@ -2,7 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { CURRENT_USER, DEFAULT_MINUTE_LIMITS, DEFAULT_RUBRICS, INTEGRATIONS, PERSONAS, REPS, setRoster } from "@/lib/catalog";
+import { CURRENT_USER, DEFAULT_MINUTE_LIMITS, DEFAULT_RUBRICS, INTEGRATIONS, PERSONAS, REPS, normalizeRubrics, setRoster } from "@/lib/catalog";
 import { getSupabase } from "@/lib/supabase/client";
 import { DEFAULT_PREFS, initials, loadOrgData, memberToRep, SetupError, sessionRow, uploadRecording, type InviteRow, type MemberRow, type Prefs } from "@/lib/supabase/data";
 import { generateDemoData, recomputeScore } from "@/lib/demo-data";
@@ -186,7 +186,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setRange(presetRange("1M", now));
     const sb = getSupabase();
     if (!sb) {
-      const savedRubrics = loadLocal<Rubrics>("sparring.rubrics", DEFAULT_RUBRICS);
+      const savedRubrics = normalizeRubrics(loadLocal<Rubrics>("sparring.rubrics", DEFAULT_RUBRICS));
       const data = generateDemoData(now, savedRubrics);
       setRubrics(savedRubrics);
       setSessions(data.sessions);
@@ -214,10 +214,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         setMembers(data.members);
         setInvites(data.invites);
         setMinuteLimits(Object.fromEntries(data.members.map((m) => [m.user_id, m.minute_limit])));
-        setSessions(data.sessions);
+        // Puntuaciones recalculadas con los criterios vigentes (p. ej. tras añadir «Presentación»).
+        const orgRubrics = normalizeRubrics(data.rubrics);
+        setSessions(data.sessions.map((s) => (s.status === "analizada" ? { ...s, score: recomputeScore(s, orgRubrics) } : s)));
         setNotes(data.notes);
         if (data.myOffer) setMyOfferState(data.myOffer);
-        setRubrics(data.rubrics ?? DEFAULT_RUBRICS);
+        setRubrics(orgRubrics);
         setNotifications(data.notifications);
         setPrefs({ ...DEFAULT_PREFS, ...(data.members.find((m) => m.user_id === data.userId)?.prefs ?? {}) });
         // Las integraciones guardadas sustituyen a los valores de ejemplo (de inicio, ninguna conectada).

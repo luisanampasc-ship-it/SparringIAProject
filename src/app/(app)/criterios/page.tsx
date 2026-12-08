@@ -14,6 +14,7 @@ import { avg, cn } from "@/lib/utils";
 const LETTER_CLS: Record<RubricKey, string> = {
   apertura: "bg-primary-soft text-primary-text",
   diagnostico: "bg-good-soft text-good",
+  presentacion: "bg-info-soft text-info",
   objeciones: "bg-bad-soft text-bad",
   cierre: "bg-warn-soft text-warn",
 };
@@ -29,7 +30,7 @@ export default function CriteriosPage() {
   // Para las tarjetas usamos la rúbrica del tipo filtrado (o cold call como referencia en "todos").
   const viewType: CallType = f.callType === "all" ? "cold_call" : f.callType;
   const viewRubric = rubrics[viewType];
-  const sub = (k: RubricKey) => avg(f.filtered.map((s) => s.subScores[k] * 4));
+  const sub = (k: RubricKey) => avg(f.filtered.map((s) => s.subScores[k]).filter((v): v is number => typeof v === "number").map((v) => v * 4));
   const global = Math.round(viewRubric.reduce((a, c) => a + (sub(c.key) * c.weight) / 100, 0));
   const series = rubricSeries(f.filtered);
   const skills = skillStats(f.filtered).sort((a, b) => b.rate - a.rate);
@@ -59,7 +60,7 @@ export default function CriteriosPage() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
         <Card className="p-4 text-center">
           <p className="text-[10px] font-semibold tracking-wider text-faint uppercase">Score global</p>
           <p className="mt-1 text-3xl font-bold text-primary-text">{global}%</p>
@@ -75,13 +76,14 @@ export default function CriteriosPage() {
       </div>
 
       <Card className="mt-4">
-        <CardHeader title="Evolución por rúbrica del equipo" subtitle="Tendencia combinada de las 4 sub-puntuaciones" />
+        <CardHeader title="Evolución por rúbrica del equipo" subtitle="Tendencia de la puntuación de cada criterio" />
         <div className="p-3">
           <MultiLine
             data={series}
             series={[
               { key: "apertura", name: "Apertura", color: RUBRIC_COLORS.apertura },
-              { key: "diagnostico", name: "Presentación / Diagnóstico", color: RUBRIC_COLORS.diagnostico },
+              { key: "diagnostico", name: "Diagnóstico", color: RUBRIC_COLORS.diagnostico },
+              { key: "presentacion", name: "Presentación", color: RUBRIC_COLORS.presentacion },
               { key: "objeciones", name: "Objeciones", color: RUBRIC_COLORS.objeciones },
               { key: "cierre", name: "Cierre", color: RUBRIC_COLORS.cierre },
             ]}

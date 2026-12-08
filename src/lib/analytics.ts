@@ -1,4 +1,4 @@
-import { OBJECTION_CATEGORIES, SKILLS } from "./catalog";
+import { OBJECTION_CATEGORIES, RUBRIC_KEYS, SKILLS } from "./catalog";
 import type { CallType, Quality, RubricKey, Session, SessionType } from "./types";
 import { avg, formatShortDay, pct } from "./utils";
 
@@ -63,9 +63,9 @@ export function dailySeries(sessions: Session[], metric: SeriesMetric) {
     if (metric === "score") value = avg(ss.map((s) => s.score));
     if (metric === "closeRate") value = pct(ss.filter(isClosed).length, ss.length);
     if (metric === "sessions") value = ss.length;
-    if (metric === "discovery") value = avg(ss.map((s) => s.subScores.diagnostico * 4));
-    if (metric === "objections") value = avg(ss.map((s) => s.subScores.objeciones * 4));
-    if (metric === "cierre") value = avg(ss.map((s) => s.subScores.cierre * 4));
+    if (metric === "discovery") value = avg(ss.map((s) => (s.subScores.diagnostico ?? 0) * 4));
+    if (metric === "objections") value = avg(ss.map((s) => (s.subScores.objeciones ?? 0) * 4));
+    if (metric === "cierre") value = avg(ss.map((s) => (s.subScores.cierre ?? 0) * 4));
     const scores = ss.map((s) => s.score);
     return { day, value, min: Math.min(...scores), max: Math.max(...scores) };
   });
@@ -81,8 +81,9 @@ export function rubricSeries(sessions: Session[]) {
     });
   return [...byDay.entries()].map(([day, ss]) => {
     const row: Record<string, number | string> = { day };
-    (["apertura", "diagnostico", "objeciones", "cierre"] as RubricKey[]).forEach((k) => {
-      row[k] = avg(ss.map((s) => s.subScores[k] * 4));
+    RUBRIC_KEYS.forEach((k: RubricKey) => {
+      const vals = ss.map((s) => s.subScores[k]).filter((v): v is number => typeof v === "number");
+      if (vals.length) row[k] = avg(vals.map((v) => v * 4));
     });
     return row;
   });

@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-08c",
+    date: "2026-12-08",
+    title: "Criterios más claros y práctica más rápida",
+    items: [
+      { title: "Nuevo criterio: Diagnóstico", text: "Ahora evaluamos 5 criterios por separado: Apertura, Diagnóstico, Presentación, Manejo de objeciones y Cierre. Cada uno vale 20% por defecto y puedes ajustarlo en Criterios." },
+      { title: "Puntuaciones iguales a tus criterios", text: "En cada llamada, las puntuaciones muestran los mismos criterios y pesos que configuraste para ese tipo de llamada, y la nota global se calcula con esos pesos. En llamadas anteriores, pulsa «Reanalizar» para puntuar la Presentación." },
+      { title: "«Iniciar simulación» crea tu prospecto", text: "Al pulsar «Iniciar simulación» se abre directamente «Crear prospecto con IA»: describe a tu cliente y empieza a practicar. Si prefieres uno de tus prospectos guardados, cierra la ventana y elígelo de la lista." },
+    ],
+  },
+  {
     id: "2026-12-08b",
     date: "2026-12-08",
     title: "Tu tono de voz también cuenta",

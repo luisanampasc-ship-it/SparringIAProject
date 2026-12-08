@@ -93,6 +93,7 @@ export async function downloadSessionPdf(session: Session, kind: PdfKind, ctx: {
       <View style={s.box}>
         {ctx.rubric.map((c) => {
           const v = session.subScores[c.key];
+          if (typeof v !== "number") return null;
           return (
             <View key={c.key} style={[s.row, { justifyContent: "space-between", marginBottom: 3 }]}>
               <Text>
