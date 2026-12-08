@@ -76,7 +76,7 @@ export async function POST(req: Request) {
   const { difficulty, callType } = parsed.data;
   // Con Supabase, el límite se calcula en el servidor con los datos reales (no se confía en el navegador).
   const remaining = auth ? await remainingMinutes(auth.supabase, auth.user.id) : parsed.data.remainingMinutes;
-  if (remaining <= 0) return Response.json({ error: "Has alcanzado tu límite mensual de minutos." }, { status: 403 });
+  if (remaining <= 0) return Response.json({ error: "No te quedan minutos: alcanzaste tu límite mensual o se agotó el saldo de tu organización." }, { status: 403 });
 
   const persona = parsed.data.persona as unknown as Persona;
   const { prompt, firstMessage } = buildProspectPrompt(persona, difficulty, callType, parsed.data.sellerOffer, parsed.data.focusProductId);

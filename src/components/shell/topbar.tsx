@@ -173,7 +173,7 @@ export function Topbar({ onMenu, showRange = true }: { onMenu: () => void; showR
         className="flex h-8 w-full max-w-xs items-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs text-faint hover:border-primary/40"
       >
         <Search className="size-3.5" />
-        <span className="flex-1 text-left">Buscar llamadas y sesiones…</span>
+        <span className="min-w-0 flex-1 truncate text-left"><span className="sm:hidden">Buscar…</span><span className="hidden sm:inline">Buscar llamadas y sesiones…</span></span>
         <kbd className="hidden rounded border border-border px-1 text-[10px] sm:inline">⌘K</kbd>
       </button>
       <div className="ml-auto flex items-center gap-1.5">

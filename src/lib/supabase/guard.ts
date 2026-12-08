@@ -26,5 +26,19 @@ export async function remainingMinutes(supabase: SupabaseClient, userId: string)
     .eq("type", "roleplay")
     .gte("started_at", start.toISOString());
   const used = (rows ?? []).reduce((a, r) => a + (r.duration_min ?? 0), 0);
-  return Math.max(0, (me?.minute_limit ?? 0) - used);
+  const mine = Math.max(0, (me?.minute_limit ?? 0) - used);
+  const org = await orgRemainingMinutes(supabase);
+  return org === null ? mine : Math.min(mine, org);
+}
+
+/**
+ * Saldo de minutos de la organización (plan menos lo consumido; en la prueba gratuita cuenta todo lo usado).
+ * null si la base de datos aún no tiene el script 0006 (entonces no se limita por organización).
+ */
+export async function orgRemainingMinutes(supabase: SupabaseClient): Promise<number | null> {
+  const { data: org, error } = await supabase.from("organizations").select("plan_minutes").maybeSingle();
+  if (error || typeof org?.plan_minutes !== "number") return null;
+  const { data: used, error: usedError } = await supabase.rpc("org_minutes_used");
+  if (usedError || typeof used !== "number") return null;
+  return Math.max(0, org.plan_minutes - used);
 }

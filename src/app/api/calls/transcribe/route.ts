@@ -1,5 +1,5 @@
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
-import { requireUser } from "@/lib/supabase/guard";
+import { orgRemainingMinutes, requireUser } from "@/lib/supabase/guard";
 import type { TranscriptLine } from "@/lib/types";
 
 /**
@@ -12,7 +12,8 @@ import type { TranscriptLine } from "@/lib/types";
  */
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+// Llamadas largas: la transcripción puede tardar más de un minuto.
+export const maxDuration = 300;
 
 type Word = { text: string; start?: number; end?: number; type: string; speakerId?: string };
 
@@ -47,6 +48,11 @@ export async function POST(req: Request) {
   if (!process.env.ELEVENLABS_API_KEY) return Response.json({ error: "Para transcribir audios hace falta configurar ElevenLabs (ELEVENLABS_API_KEY)." }, { status: 501 });
   const auth = await requireUser();
   if (auth instanceof Response) return auth;
+  // Sin saldo en la organización no se transcribe (cada transcripción consume créditos de ElevenLabs).
+  if (auth) {
+    const left = await orgRemainingMinutes(auth.supabase);
+    if (left !== null && left <= 0) return Response.json({ error: "Tu organización no tiene minutos disponibles. Revisa el saldo en Cuenta." }, { status: 402 });
+  }
 
   const client = new ElevenLabsClient({ apiKey: process.env.ELEVENLABS_API_KEY });
   const common = { modelId: "scribe_v2", languageCode: "spa", diarize: true, numSpeakers: 2, detectSpeakerRoles: true, tagAudioEvents: false, timestampsGranularity: "word" as const };
@@ -68,7 +74,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const res = await client.speechToText.convert(request, { timeoutInSeconds: 55 });
+    const res = await client.speechToText.convert(request, { timeoutInSeconds: 280 });
     if (!("words" in res)) return Response.json({ error: "Respuesta inesperada del servicio de transcripción." }, { status: 502 });
     const turns = toTurns(res.words as Word[]);
     if (!turns.length) return Response.json({ error: "No se detectó voz en el audio." }, { status: 422 });
